@@ -183,7 +183,7 @@ public class ChatService {
                     chat.getId(), Math.max(lastRead, cleared), currentUser.getId());
 
             result.add(new ChatSummaryResponse(
-                    chat.getId(), chat.getType(), name, otherUserId, online, lastSeen, lastMessage, lastMessageSender, lastMessageAt, unreadCount));
+                    chat.getId(), chat.getType(), name, otherUserId, online, lastSeen, lastMessage, lastMessageSender, lastMessageAt, unreadCount, membership.isMuted()));
         }
 
         return result;
@@ -275,6 +275,15 @@ public class ChatService {
         messageRepository.findFirstByChatIdOrderByIdDesc(chatId)
                 .ifPresent(last -> member.setClearedUpToMessageId(last.getId()));
         member.setDeleted(true);
+        chatMemberRepository.save(member);
+    }
+
+    // mute or unmute a chat for the current user only:
+    @Transactional
+    public void setMuted(User currentUser, Long chatId, boolean muted) {
+        ChatMember member = chatMemberRepository.findByChatIdAndUserId(chatId, currentUser.getId())
+                .orElseThrow(() -> new IllegalArgumentException("You are not a member of this chat"));
+        member.setMuted(muted);
         chatMemberRepository.save(member);
     }
 }
