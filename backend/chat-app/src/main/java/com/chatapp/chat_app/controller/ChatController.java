@@ -56,4 +56,12 @@ public class ChatController {
         chatService.deleteChat(user, chatId);
         return ResponseEntity.noContent().build();
     }
+
+    @PutMapping("/{chatId}/mute")
+    public ResponseEntity<Void> setMuted(@AuthenticationPrincipal User user,
+                                         @PathVariable Long chatId,
+                                         @Valid @RequestBody MuteRequest request) {
+        chatService.setMuted(user, chatId, request.getMuted());
+        return ResponseEntity.ok().build();
+    }
 }
