@@ -5,7 +5,7 @@ import { useAuth } from '../hooks/useAuth'
 import type { ChatSummary, PresenceUpdate } from '../types/chat'
 import type { Message, PendingMessage } from '../types/message'
 import { useSocket } from '../hooks/useSocket'
-import { deleteChat, getMembers, getMyChats } from '../api/chats'
+import { deleteChat, getMembers, getMyChats, setChatMuted } from '../api/chats'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { getMessages, PAGE_SIZE } from '../api/messages'
 import { formatChatTime, formatDayLabel, formatMessageTime, getDayKey } from '../utils/chat'
@@ -28,6 +28,7 @@ export default function ChatWindow() {
     const otherUserId = chat?.otherUserId
     const [online, setOnline] = useState(chat?.online ?? false)
     const [lastSeen, setLastSeen] = useState(chat?.lastSeen ?? null)
+    const [muted, setMuted] = useState(chat?.muted ?? false)
     const [memberCount, setMemberCount] = useState<number | null>(null)
     const listRef = useRef<HTMLDivElement>(null)
     const [hasMore, setHasMore] = useState(true)
@@ -226,6 +227,7 @@ export default function ChatWindow() {
                 const found = list.find((c) => c.id === Number(chatId))
                 setFetchedChat(found)
                 if (found) {
+                    setMuted(found.muted)
                     setOnline(found.online)
                     setLastSeen(found.lastSeen)
                 }
@@ -283,6 +285,18 @@ export default function ChatWindow() {
         }
     }
 
+    const handleToggleMute = async () => {
+        setMenuOpen(false)
+        const next = !muted
+        setMuted(next)
+        try {
+            await setChatMuted(Number(chatId), next)
+        } catch (err) {
+            setMuted(!next)
+            setError(getErrorMessage(err))
+        }
+    }
+
     const name = chat?.name ?? 'Chat'
     const isGroup = chat?.type === 'GROUP'
 
@@ -329,7 +343,7 @@ export default function ChatWindow() {
                         )}
                     </div>
                 </button>
-                {chat?.type === 'DIRECT' && (
+                {chat && (
                     <div className="relative ml-auto">
                         <button
                             onClick={() => setMenuOpen(!menuOpen)}
@@ -343,11 +357,19 @@ export default function ChatWindow() {
                                 <div className="fixed inset-0" onClick={() => setMenuOpen(false)} />
                                 <div className="absolute right-0 top-full mt-1 z-10 bg-white rounded-lg shadow-lg border overflow-hidden">
                                     <button
-                                        onClick={handleDelete}
-                                        className="block w-full whitespace-nowrap text-left px-4 py-3 text-red-600 hover:bg-gray-100 cursor-pointer"
+                                        onClick={handleToggleMute}
+                                        className="block w-full whitespace-nowrap text-left px-4 py-3 hover:bg-gray-100 cursor-pointer"
                                     >
-                                        Delete chat
+                                        {muted ? 'Unmute notifications' : 'Mute notifications'}
                                     </button>
+                                    {chat.type === 'DIRECT' && (
+                                        <button
+                                            onClick={handleDelete}
+                                            className="block w-full whitespace-nowrap text-left px-4 py-3 text-red-600 hover:bg-gray-100 cursor-pointer"
+                                        >
+                                            Delete chat
+                                        </button>
+                                    )}
                                 </div>
                             </>
                         )}
@@ -364,7 +386,7 @@ export default function ChatWindow() {
             >
                 {loading && <p className="text-center text-gray-500">Loading...</p>}
                 {error && <p className="text-center text-red-600">{error}</p>}
-                {!loading && !error && messages.length === 0 && visiblePending.length === 0 &&(
+                {!loading && !error && messages.length === 0 && visiblePending.length === 0 && (
                     <p className="text-center text-gray-500">No messages yet. Say hi.</p>
                 )}
 
