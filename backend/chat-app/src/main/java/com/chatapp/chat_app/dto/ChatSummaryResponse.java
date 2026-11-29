@@ -22,4 +22,5 @@ public class ChatSummaryResponse {
     private String lastMessageSender;
     private Instant lastMessageAt;
     private long unreadCount;
+    private boolean muted;
 }
