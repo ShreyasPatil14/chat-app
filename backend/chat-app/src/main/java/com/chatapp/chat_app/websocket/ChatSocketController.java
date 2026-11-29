@@ -74,7 +74,7 @@ public class ChatSocketController {
                     memberId.toString(),
                     "/queue/messages",
                     response);
-            if (!memberId.equals(response.getSenderId()) && !presenceService.isOnline(memberId)) {
+            if (!memberId.equals(response.getSenderId()) && !presenceService.isOnline(memberId) && !member.isMuted()) {
                 pushNotificationService.sendMessagePush(
                         memberId,
                         pushTitle,
