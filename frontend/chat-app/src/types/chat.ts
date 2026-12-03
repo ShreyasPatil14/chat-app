@@ -18,6 +18,7 @@ export interface ChatSummary {
   lastSeen: string | null
   unreadCount: number
   muted: boolean
+  blockedByMe: boolean
 }
 
 export interface PresenceUpdate {
