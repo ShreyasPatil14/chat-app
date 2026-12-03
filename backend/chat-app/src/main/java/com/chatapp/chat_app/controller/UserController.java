@@ -2,14 +2,12 @@ package com.chatapp.chat_app.controller;
 
 import com.chatapp.chat_app.dto.UserResponse;
 import com.chatapp.chat_app.model.User;
+import com.chatapp.chat_app.service.BlockService;
 import com.chatapp.chat_app.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -18,6 +16,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class UserController {
     private final UserService userService;
+    private final BlockService blockService;
 
     @GetMapping("/me")
     public ResponseEntity<UserResponse>  getCurrentUser(@AuthenticationPrincipal User user) {
@@ -28,5 +27,17 @@ public class UserController {
     public ResponseEntity<List<UserResponse>> searchUsers(@AuthenticationPrincipal User user,
                                                           @RequestParam String username) {
         return ResponseEntity.ok(userService.searchUsers(user, username));
+    }
+
+    @PutMapping("/{userId}/block")
+    public ResponseEntity<Void> block(@AuthenticationPrincipal User user, @PathVariable Long userId) {
+        blockService.block(user, userId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{userId}/block")
+    public ResponseEntity<Void> unblock(@AuthenticationPrincipal User user, @PathVariable Long userId) {
+        blockService.unblock(user, userId);
+        return ResponseEntity.noContent().build();
     }
 }
