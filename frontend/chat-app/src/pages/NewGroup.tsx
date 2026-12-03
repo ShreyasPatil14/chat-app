@@ -71,6 +71,7 @@ export default function NewGroup() {
         online: false,
         lastSeen: null,
         muted: false,
+        blockedByMe: false,
         unreadCount: 0,
       }
       navigate(`/chats/${created.id}`, { replace: true, state: { chat } })
