@@ -23,4 +23,5 @@ public class ChatSummaryResponse {
     private Instant lastMessageAt;
     private long unreadCount;
     private boolean muted;
+    private boolean blockedByMe;
 }
