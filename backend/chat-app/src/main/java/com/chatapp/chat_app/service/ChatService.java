@@ -5,15 +5,12 @@ import com.chatapp.chat_app.dto.ChatResponse;
 import com.chatapp.chat_app.dto.ChatSummaryResponse;
 import com.chatapp.chat_app.dto.CreateGroupRequest;
 import com.chatapp.chat_app.model.*;
-import com.chatapp.chat_app.repository.ChatMemberRepository;
-import com.chatapp.chat_app.repository.ChatRepository;
-import com.chatapp.chat_app.repository.MessageRepository;
-import com.chatapp.chat_app.repository.UserRepository;
+import com.chatapp.chat_app.repository.*;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import java.time.Instant;
 
+import java.time.Instant;
 import java.util.*;
 
 @Service
@@ -24,6 +21,7 @@ public class ChatService {
     private final ChatMemberRepository chatMemberRepository;
     private final MessageRepository messageRepository;
     private final PresenceService presenceService;
+    private final BlockRepository blockRepository;
 
     // create or get direct chat:
     @Transactional
@@ -119,15 +117,17 @@ public class ChatService {
             throw new IllegalArgumentException("You are not a member of this chat");
         }
 
+        Set<Long> hidden = blockRepository.findHiddenUserIds(currentUser.getId());
         return chatMemberRepository.findByChatId(chatId).stream()
                 .map(m -> {
                     User u = m.getUser();
+                    boolean isHidden = hidden.contains(u.getId());
                     return new ChatMemberResponse(
                             u.getId(),
                             u.getUsername(),
                             m.getRole().name(),
-                            presenceService.isOnline(u.getId()),
-                            u.getLastSeen());
+                            !isHidden && presenceService.isOnline(u.getId()),
+                            isHidden ? null : u.getLastSeen());
                 })
                 .toList();
     }
@@ -137,6 +137,8 @@ public class ChatService {
     public List<ChatSummaryResponse> getMyChats(User currentUser) {
         List<ChatMember> memberships = chatMemberRepository.findByUserId(currentUser.getId());
         List<ChatSummaryResponse> result = new ArrayList<>();
+
+        Set<Long> hidden = blockRepository.findHiddenUserIds(currentUser.getId());
 
         for (ChatMember membership : memberships) {
             if (membership.isDeleted()) {
@@ -148,6 +150,7 @@ public class ChatService {
             String name;
             Long otherUserId = null;
             boolean online = false;
+            boolean blockedByMe = false;
             Instant lastSeen = null;
 
             if (chat.getType() == ChatType.GROUP) {
@@ -164,8 +167,11 @@ public class ChatService {
                 } else {
                     name = other.getUsername();
                     otherUserId = other.getId();
-                    online = presenceService.isOnline(other.getId());
-                    lastSeen = other.getLastSeen();
+                    if (!hidden.contains(other.getId())) {
+                        online = presenceService.isOnline(other.getId());
+                        lastSeen = other.getLastSeen();
+                    }
+                    blockedByMe = blockRepository.existsByBlockerIdAndBlockedId(currentUser.getId(), other.getId());
                 }
             }
 
@@ -182,7 +188,7 @@ public class ChatService {
                     chat.getId(), Math.max(lastRead, cleared), currentUser.getId());
 
             result.add(new ChatSummaryResponse(
-                    chat.getId(), chat.getType(), name, otherUserId, online, lastSeen, lastMessage, lastMessageSender, lastMessageAt, unreadCount, membership.isMuted()));
+                    chat.getId(), chat.getType(), name, otherUserId, online, lastSeen, lastMessage, lastMessageSender, lastMessageAt, unreadCount, membership.isMuted(), blockedByMe));
         }
 
         return result;
