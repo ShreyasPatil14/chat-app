@@ -23,3 +23,7 @@ export const deleteChat = (chatId: number) => api.delete(`/api/chats/${chatId}`)
 
 export const setChatMuted = (chatId: number, muted: boolean) =>
   api.put(`/api/chats/${chatId}/mute`, { muted })
+
+export const blockUser = (userId: number) => api.put(`/api/users/${userId}/block`)
+
+export const unblockUser = (userId: number) => api.delete(`/api/users/${userId}/block`)
