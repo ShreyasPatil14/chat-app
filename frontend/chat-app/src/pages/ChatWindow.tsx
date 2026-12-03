@@ -5,7 +5,7 @@ import { useAuth } from '../hooks/useAuth'
 import type { ChatSummary, PresenceUpdate } from '../types/chat'
 import type { Message, PendingMessage } from '../types/message'
 import { useSocket } from '../hooks/useSocket'
-import { deleteChat, getMembers, getMyChats, setChatMuted } from '../api/chats'
+import { blockUser, deleteChat, getMembers, getMyChats, setChatMuted, unblockUser } from '../api/chats'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { getMessages, PAGE_SIZE } from '../api/messages'
 import { formatChatTime, formatDayLabel, formatMessageTime, getDayKey } from '../utils/chat'
@@ -29,6 +29,8 @@ export default function ChatWindow() {
     const [online, setOnline] = useState(chat?.online ?? false)
     const [lastSeen, setLastSeen] = useState(chat?.lastSeen ?? null)
     const [muted, setMuted] = useState(chat?.muted ?? false)
+    const [blockedByMe, setBlockedByMe] = useState(chat?.blockedByMe ?? false)
+    const [sendErrors, setSendErrors] = useState<Record<string, string>>({})
     const [memberCount, setMemberCount] = useState<number | null>(null)
     const listRef = useRef<HTMLDivElement>(null)
     const [hasMore, setHasMore] = useState(true)
@@ -213,6 +215,20 @@ export default function ChatWindow() {
     }, [client, connected, chatId, removeTyping])
 
     useEffect(() => {
+        if (!client || !connected) return
+
+        const sub = client.subscribe('/user/queue/errors', (frame) => {
+            const e: { clientId: string | null; error: string } = JSON.parse(frame.body)
+            const id = e.clientId
+            if (!id) return
+            setSendErrors((prev) => ({ ...prev, [id]: e.error }))
+            markFailed(id)
+        })
+
+        return () => sub.unsubscribe()
+    }, [client, connected, markFailed])
+
+    useEffect(() => {
         if (chat?.type !== 'GROUP') return
         getMembers(Number(chatId))
             .then((data) => setMemberCount(data.length))
@@ -220,8 +236,6 @@ export default function ChatWindow() {
     }, [chatId, chat?.type])
 
     useEffect(() => {
-        if (stateChat) return
-
         getMyChats()
             .then((list) => {
                 const found = list.find((c) => c.id === Number(chatId))
@@ -230,10 +244,11 @@ export default function ChatWindow() {
                     setMuted(found.muted)
                     setOnline(found.online)
                     setLastSeen(found.lastSeen)
+                    setBlockedByMe(found.blockedByMe)
                 }
             })
             .catch(() => { })
-    }, [stateChat, chatId])
+    }, [chatId])
 
     const handleTextChange = (value: string) => {
         setText(value)
@@ -262,6 +277,7 @@ export default function ChatWindow() {
     }
 
     const handleRetry = (p: PendingMessage) => {
+        setSendErrors((prev) => ({ ...prev, [p.clientId]: '' }))
         setPending((prev) =>
             prev.map((x) => (x.clientId === p.clientId ? { ...x, status: 'sending' } : x)),
         )
@@ -293,6 +309,21 @@ export default function ChatWindow() {
             await setChatMuted(Number(chatId), next)
         } catch (err) {
             setMuted(!next)
+            setError(getErrorMessage(err))
+        }
+    }
+
+    const handleToggleBlock = async () => {
+        setMenuOpen(false)
+        if (!otherUserId) return
+        if (!blockedByMe && !window.confirm(`Block ${chat?.name}?`)) return
+
+        try {
+            if (blockedByMe) await unblockUser(otherUserId)
+            else await blockUser(otherUserId)
+            setBlockedByMe(!blockedByMe)
+            setError('')
+        } catch (err) {
             setError(getErrorMessage(err))
         }
     }
@@ -364,6 +395,14 @@ export default function ChatWindow() {
                                     </button>
                                     {chat.type === 'DIRECT' && (
                                         <button
+                                            onClick={handleToggleBlock}
+                                            className="block w-full whitespace-nowrap text-left px-4 py-3 hover:bg-gray-100 cursor-pointer"
+                                        >
+                                            {blockedByMe ? 'Unblock user' : 'Block user'}
+                                        </button>
+                                    )}
+                                    {chat.type === 'DIRECT' && (
+                                        <button
                                             onClick={handleDelete}
                                             className="block w-full whitespace-nowrap text-left px-4 py-3 text-red-600 hover:bg-gray-100 cursor-pointer"
                                         >
@@ -430,7 +469,7 @@ export default function ChatWindow() {
                             >
                                 <p className="whitespace-pre-wrap break-words">{p.content}</p>
                                 <p className={`mt-1 text-right text-[10px] ${p.status === 'failed' ? 'text-red-500' : 'text-blue-100'}`}>
-                                    {p.status === 'failed' ? 'Not sent' : 'Sending...'}
+                                    {p.status === 'failed' ? sendErrors[p.clientId] || 'Not sent' : 'Sending...'}
                                 </p>
                             </div>
                             {p.status === 'failed' && (
@@ -448,29 +487,38 @@ export default function ChatWindow() {
                 ))}
                 <div ref={bottomRef} />
             </div>
-            <form onSubmit={handleSend} className="flex items-end gap-2 border-t p-3">
-                <textarea
-                    value={text}
-                    onChange={(e) => handleTextChange(e.target.value)}
-                    onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                            e.preventDefault()
-                            e.currentTarget.form?.requestSubmit()
-                        }
-                    }}
-                    rows={1}
-                    maxLength={2000}
-                    placeholder="Type a message"
-                    className="flex-1 resize-none field-sizing-content max-h-32 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-                <button
-                    type="submit"
-                    disabled={!text.trim()}
-                    className="bg-blue-600 text-white rounded-lg px-4 py-2 font-medium hover:bg-blue-700 disabled:opacity-50"
-                >
-                    Send
-                </button>
-            </form>
+            {blockedByMe ? (
+                <div className="flex items-center justify-center gap-3 border-t p-3 text-sm text-gray-500">
+                    <span>You blocked this user</span>
+                    <button onClick={handleToggleBlock} className="font-medium text-blue-600 cursor-pointer">
+                        Unblock
+                    </button>
+                </div>
+            ) : (
+                <form onSubmit={handleSend} className="flex items-end gap-2 border-t p-3">
+                    <textarea
+                        value={text}
+                        onChange={(e) => handleTextChange(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !e.shiftKey) {
+                                e.preventDefault()
+                                e.currentTarget.form?.requestSubmit()
+                            }
+                        }}
+                        rows={1}
+                        maxLength={2000}
+                        placeholder="Type a message"
+                        className="flex-1 resize-none field-sizing-content max-h-32 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <button
+                        type="submit"
+                        disabled={!text.trim()}
+                        className="bg-blue-600 text-white rounded-lg px-4 py-2 font-medium hover:bg-blue-700 disabled:opacity-50"
+                    >
+                        Send
+                    </button>
+                </form>
+            )}
         </div>
     )
 }
