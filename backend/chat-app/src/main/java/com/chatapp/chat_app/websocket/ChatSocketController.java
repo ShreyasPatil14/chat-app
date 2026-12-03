@@ -1,10 +1,9 @@
 package com.chatapp.chat_app.websocket;
 
-import com.chatapp.chat_app.dto.MessageResponse;
-import com.chatapp.chat_app.dto.ReceiptRequest;
-import com.chatapp.chat_app.dto.SendMessageRequest;
+import com.chatapp.chat_app.dto.*;
 import com.chatapp.chat_app.model.ChatMember;
 import com.chatapp.chat_app.model.User;
+import com.chatapp.chat_app.repository.BlockRepository;
 import com.chatapp.chat_app.repository.ChatMemberRepository;
 import com.chatapp.chat_app.repository.UserRepository;
 import com.chatapp.chat_app.service.MessageService;
@@ -12,6 +11,7 @@ import com.chatapp.chat_app.service.PresenceService;
 import com.chatapp.chat_app.service.PushNotificationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.messaging.handler.annotation.MessageExceptionHandler;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -19,12 +19,11 @@ import org.springframework.stereotype.Controller;
 import com.chatapp.chat_app.model.Chat;
 import com.chatapp.chat_app.model.ChatType;
 import com.chatapp.chat_app.repository.ChatRepository;
-import com.chatapp.chat_app.dto.TypingRequest;
-import com.chatapp.chat_app.dto.TypingResponse;
 
 import java.security.Principal;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 
 @Controller
@@ -38,6 +37,7 @@ public class ChatSocketController {
     private final PresenceService presenceService;
     private final PushNotificationService pushNotificationService;
     private final ChatRepository chatRepository;
+    private final BlockRepository blockRepository;
 
     private User getUser(Principal principal) {
         return userRepository.findById(Long.valueOf(principal.getName()))
@@ -104,11 +104,27 @@ public class ChatSocketController {
                 .anyMatch(m -> m.getUser().getId().equals(sender.getId()));
         if (!isMember) return;
 
+        boolean isDirect = chatRepository.findById(request.getChatId())
+                .map(c -> c.getType() == ChatType.DIRECT)
+                .orElse(false);
+        Set<Long> hidden = isDirect ? blockRepository.findHiddenUserIds(sender.getId()) : Set.of();
+
         TypingResponse event = new TypingResponse(request.getChatId(), sender.getId(), sender.getUsername());
         for (ChatMember member : members) {
             Long memberId = member.getUser().getId();
             if (memberId.equals(sender.getId())) continue;
+            if (hidden.contains(memberId)) continue;
             messagingTemplate.convertAndSendToUser(memberId.toString(), "/queue/typing", event);
         }
+    }
+
+    @MessageExceptionHandler(IllegalArgumentException.class)
+    public void handleError(IllegalArgumentException e,
+                            @Payload SendMessageRequest request,
+                            Principal principal) {
+        messagingTemplate.convertAndSendToUser(
+                principal.getName(),
+                "/queue/errors",
+                new SocketErrorResponse(request.getClientId(), e.getMessage()));
     }
 }
