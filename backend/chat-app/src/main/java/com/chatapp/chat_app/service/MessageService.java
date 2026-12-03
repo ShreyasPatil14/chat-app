@@ -3,10 +3,8 @@ package com.chatapp.chat_app.service;
 import com.chatapp.chat_app.dto.MessageResponse;
 import com.chatapp.chat_app.dto.ReceiptRequest;
 import com.chatapp.chat_app.dto.SendMessageRequest;
-import com.chatapp.chat_app.model.Chat;
-import com.chatapp.chat_app.model.ChatMember;
-import com.chatapp.chat_app.model.Message;
-import com.chatapp.chat_app.model.User;
+import com.chatapp.chat_app.model.*;
+import com.chatapp.chat_app.repository.BlockRepository;
 import com.chatapp.chat_app.repository.ChatMemberRepository;
 import com.chatapp.chat_app.repository.ChatRepository;
 import com.chatapp.chat_app.repository.MessageRepository;
@@ -26,7 +24,21 @@ public class MessageService {
     private final MessageRepository messageRepository;
     private final ChatMemberRepository chatMemberRepository;
     private final ChatRepository chatRepository;
+    private final BlockRepository blockRepository;
 
+    private void checkNotBlocked(User sender, Long chatId) {
+        for (ChatMember member : chatMemberRepository.findByChatId(chatId)) {
+            Long otherId = member.getUser().getId();
+            if (otherId.equals(sender.getId())) continue;
+
+            if (blockRepository.existsByBlockerIdAndBlockedId(sender.getId(), otherId)) {
+                throw new IllegalArgumentException("Unblock this user to send messages");
+            }
+            if (blockRepository.existsByBlockerIdAndBlockedId(otherId, sender.getId())) {
+                throw new IllegalArgumentException("Message could not be sent");
+            }
+        }
+    }
 
     // get messages for chat:
     @Transactional(readOnly = true)
@@ -97,6 +109,10 @@ public class MessageService {
         Optional<Chat> chat = chatRepository.findById(request.getChatId());
         if (chat.isEmpty()) {
             throw new IllegalArgumentException("Chat not found");
+        }
+
+        if (chat.get().getType() == ChatType.DIRECT) {
+            checkNotBlocked(sender, request.getChatId());
         }
 
         Message message = new Message();
