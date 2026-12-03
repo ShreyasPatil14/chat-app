@@ -33,7 +33,8 @@ export default function ChatListItem({
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline justify-between gap-2">
           <p className={`truncate ${unread ? 'font-bold' : 'font-medium'}`}>{chat.name}</p>
-          <span className={`text-xs shrink-0 ${unread ? 'text-blue-600 font-semibold' : 'text-gray-500'}`}>
+          <span className={`text-xs shrink-0 flex items-center gap-1 ${unread ? 'text-blue-600 font-semibold' : 'text-gray-500'}`}>
+            {chat.muted && <span title="Muted">🔕</span>}
             {formatChatTime(chat.lastMessageAt)}
           </span>
         </div>
@@ -45,7 +46,7 @@ export default function ChatListItem({
             {typingText || preview}
           </p>
           {unread && (
-            <span className="shrink-0 min-w-5 h-5 px-1.5 rounded-full bg-blue-600 text-white text-xs font-semibold flex items-center justify-center">
+            <span className={`shrink-0 min-w-5 h-5 px-1.5 rounded-full ${chat.muted ? 'bg-gray-400' : 'bg-blue-600'} text-white text-xs font-semibold flex items-center justify-center`}>
               {chat.unreadCount > 99 ? '99+' : chat.unreadCount}
             </span>
           )}

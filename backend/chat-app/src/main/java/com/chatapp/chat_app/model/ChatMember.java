@@ -45,6 +45,9 @@ public class ChatMember {
     @Column(nullable = false)
     private boolean deleted = false;
 
+    @Column(nullable = false)
+    private boolean muted = false;
+
     @PrePersist
     private void onCreate(){
         this.joinedAt = LocalDateTime.now();

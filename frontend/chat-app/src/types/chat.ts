@@ -17,6 +17,7 @@ export interface ChatSummary {
   online: boolean
   lastSeen: string | null
   unreadCount: number
+  muted: boolean
 }
 
 export interface PresenceUpdate {

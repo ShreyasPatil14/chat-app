@@ -52,6 +52,7 @@ export default function NewChat() {
         otherUserId: u.id,
         online: false,
         lastSeen: null,
+        muted: false,
         unreadCount: 0,
       }
       navigate(`/chats/${created.id}`, { replace: true, state: { chat } })
