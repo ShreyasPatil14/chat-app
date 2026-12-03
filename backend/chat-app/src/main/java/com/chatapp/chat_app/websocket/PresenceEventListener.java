@@ -1,6 +1,7 @@
 package com.chatapp.chat_app.websocket;
 
 import com.chatapp.chat_app.dto.PresenceResponse;
+import com.chatapp.chat_app.repository.BlockRepository;
 import com.chatapp.chat_app.repository.ChatMemberRepository;
 import com.chatapp.chat_app.service.PresenceService;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +15,7 @@ import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 import java.security.Principal;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.Set;
 
 @Component
 @RequiredArgsConstructor
@@ -21,6 +23,7 @@ public class PresenceEventListener {
     private final PresenceService presenceService;
     private final ChatMemberRepository chatMemberRepository;
     private final SimpMessagingTemplate messagingTemplate;
+    private final BlockRepository blockRepository;
 
     @EventListener
     public void onConnected(SessionConnectedEvent event) {
@@ -51,7 +54,9 @@ public class PresenceEventListener {
 
     private void broadcast(Long userId, boolean online, Instant lastSeen) {
         PresenceResponse presence = new PresenceResponse(userId, online, lastSeen);
+        Set<Long> hidden = blockRepository.findHiddenUserIds(userId);
         for (Long contactId : chatMemberRepository.findContactIds(userId)) {
+            if (hidden.contains(contactId)) continue;
             messagingTemplate.convertAndSendToUser(
                     contactId.toString(),
                     "/queue/presence",
