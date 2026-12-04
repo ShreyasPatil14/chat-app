@@ -1,3 +1,5 @@
+export type MessageType = 'TEXT' | 'SYSTEM'
+
 export interface Message {
   id: number
   chatId: number
@@ -6,6 +8,7 @@ export interface Message {
   content: string
   createdAt: string
   clientId?: string | null
+  type: MessageType
 }
 
 export interface PendingMessage {
