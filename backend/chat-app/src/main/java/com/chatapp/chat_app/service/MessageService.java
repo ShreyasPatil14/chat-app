@@ -58,13 +58,7 @@ public class MessageService {
         }
 
         return messages.stream()
-                .map(m -> new MessageResponse(
-                        m.getId(),
-                        m.getChat().getId(),
-                        m.getSender().getId(),
-                        m.getSender().getUsername(),
-                        m.getContent(),
-                        m.getCreatedAt()))
+                .map(MessageResponse::from)
                 .toList();
     }
 
@@ -86,13 +80,7 @@ public class MessageService {
                     .findByChatIdAndIdGreaterThanOrderByIdAsc(chatId, afterId, PageRequest.of(0, 200));
 
             for (Message m : missed) {
-                result.add(new MessageResponse(
-                        m.getId(),
-                        m.getChat().getId(),
-                        m.getSender().getId(),
-                        m.getSender().getUsername(),
-                        m.getContent(),
-                        m.getCreatedAt()));
+                result.add(MessageResponse.from(m));
             }
         }
 
@@ -129,29 +117,14 @@ public class MessageService {
         toRestore.forEach(m -> m.setDeleted(false));
         chatMemberRepository.saveAll(toRestore);
 
-        return new MessageResponse(
-                response.getId(),
-                response.getChat().getId(),
-                response.getSender().getId(),
-                response.getSender().getUsername(),
-                response.getContent(),
-                response.getCreatedAt(),
-                response.getClientId()
-        );
+        return MessageResponse.from(response);
     }
 
     @Transactional(readOnly = true)
     public Optional<MessageResponse> findByClientId(User sender, String clientId) {
         if (clientId == null || clientId.isBlank()) return Optional.empty();
         return messageRepository.findBySenderIdAndClientId(sender.getId(), clientId.trim())
-                .map(m -> new MessageResponse(
-                        m.getId(),
-                        m.getChat().getId(),
-                        m.getSender().getId(),
-                        m.getSender().getUsername(),
-                        m.getContent(),
-                        m.getCreatedAt(),
-                        m.getClientId()));
+                .map(MessageResponse::from);
     }
 
     // mark message delivered:
