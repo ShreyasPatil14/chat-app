@@ -49,7 +49,7 @@ export function useMessageAlerts() {
             if (chat?.muted && !addedOrRemoved) return;
             next = {
               ...msg,
-              senderUsername: chat?.name ?? "Group",
+              senderUsername: chat?.name ?? data.chatName ?? 'Group',
               content: formatSystemMessage(
                 msg.content,
                 msg.senderUsername,
