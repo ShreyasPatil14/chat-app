@@ -69,7 +69,8 @@ export default function ChatList() {
               lastMessage: msg.content,
               lastMessageSender: msg.senderUsername,
               lastMessageAt: msg.createdAt,
-              unreadCount: msg.senderId === user?.userId ? c.unreadCount : c.unreadCount + 1,
+              lastMessageType: msg.type,
+              unreadCount: msg.type === 'SYSTEM' || msg.senderId === user?.userId ? c.unreadCount : c.unreadCount + 1,
             }
             : c,
         ),
