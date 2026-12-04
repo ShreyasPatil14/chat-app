@@ -35,6 +35,10 @@ public class Message {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private MessageType type = MessageType.TEXT;
+
     @Column(name = "client_id", length = 64)
     private String clientId;
 
