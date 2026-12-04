@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import Avatar from '../components/Avatar'
-import { getChatDetails, getMembers, removeMember, updateGroup } from '../api/chats'
+import { getChatDetails, getMembers, removeMember, updateGroup, updateRole } from '../api/chats'
 import { getErrorMessage } from '../api/auth'
 import { useAuth } from '../hooks/useAuth'
 import { useSocket } from '../hooks/useSocket'
@@ -19,7 +19,7 @@ export default function GroupInfo() {
   const [error, setError] = useState('')
   const [leaving, setLeaving] = useState(false)
   const [removingId, setRemovingId] = useState<number | null>(null)
-
+  const [menuFor, setMenuFor] = useState<number | null>(null)
   const [details, setDetails] = useState<ChatDetails | null>(null)
   const [editing, setEditing] = useState(false)
   const [nameInput, setNameInput] = useState('')
@@ -70,8 +70,23 @@ export default function GroupInfo() {
   }
 
   const isAdmin = members.some((m) => m.id === user?.userId && m.role === 'ADMIN')
+  const adminCount = members.filter((m) => m.role === 'ADMIN').length
+
+  const changeRole = async (userId: number, role: 'ADMIN' | 'MEMBER', question: string) => {
+    setMenuFor(null)
+    if (!window.confirm(question)) return
+
+    setError('')
+    try {
+      await updateRole(Number(chatId), userId, role)
+      setMembers((prev) => prev.map((m) => (m.id === userId ? { ...m, role } : m)))
+    } catch (err) {
+      setError(getErrorMessage(err))
+    }
+  }
 
   const handleRemove = async (m: ChatMember) => {
+    setMenuFor(null)
     if (removingId !== null) return
     if (!window.confirm(`Remove ${m.username} from the group?`)) return
 
@@ -208,17 +223,50 @@ export default function GroupInfo() {
               </span>
             )}
             {isAdmin && m.id !== user?.userId && (
-              <button
-                onClick={() => handleRemove(m)}
-                disabled={removingId === m.id}
-                className="text-sm text-red-600 cursor-pointer disabled:opacity-50"
-              >
-                {removingId === m.id ? 'Removing...' : 'Remove'}
-              </button>
+              <div className="relative">
+                <button
+                  onClick={() => setMenuFor(menuFor === m.id ? null : m.id)}
+                  disabled={removingId === m.id}
+                  aria-label={`Options for ${m.username}`}
+                  className="px-2 text-xl text-gray-600 cursor-pointer disabled:opacity-50"
+                >
+                  &#8942;
+                </button>
+                {menuFor === m.id && (
+                  <>
+                    <div className="fixed inset-0" onClick={() => setMenuFor(null)} />
+                    <div className="absolute right-0 top-full z-10 bg-white rounded-lg shadow-lg border overflow-hidden">
+                      <button
+                        onClick={() =>
+                          m.role === 'ADMIN'
+                            ? changeRole(m.id, 'MEMBER', `Remove ${m.username} as admin?`)
+                            : changeRole(m.id, 'ADMIN', `Make ${m.username} an admin?`)
+                        }
+                        className="block w-full whitespace-nowrap text-left px-4 py-3 hover:bg-gray-100 cursor-pointer"
+                      >
+                        {m.role === 'ADMIN' ? 'Remove admin' : 'Make admin'}
+                      </button>
+                      <button
+                        onClick={() => handleRemove(m)}
+                        className="block w-full whitespace-nowrap text-left px-4 py-3 text-red-600 hover:bg-gray-100 cursor-pointer"
+                      >
+                        Remove from group
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
             )}
           </div>
         ))}
-
+        {isAdmin && adminCount > 1 && user && (
+          <button
+            onClick={() => changeRole(user.userId, 'MEMBER', 'Step down as admin?')}
+            className="w-full pt-4 text-sm text-gray-600 cursor-pointer"
+          >
+            Step down as admin
+          </button>
+        )}
         <div className="p-4">
           <button
             onClick={handleLeave}
