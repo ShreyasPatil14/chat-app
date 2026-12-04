@@ -56,6 +56,10 @@ export default function ChatList() {
     const messageSub = client.subscribe('/user/queue/messages', (frame) => {
       const msg: Message = JSON.parse(frame.body)
       removeTyping(msg.chatId, msg.senderId)
+      if (msg.type === 'SYSTEM') {
+        getMyChats().then(setChats).catch(() => { })
+        return
+      }
       if (!chatsRef.current.some((c) => c.id === msg.chatId)) {
         getMyChats().then(setChats)
         return
