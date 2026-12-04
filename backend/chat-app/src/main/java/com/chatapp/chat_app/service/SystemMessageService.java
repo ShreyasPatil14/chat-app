@@ -38,7 +38,7 @@ public class SystemMessageService {
     public void sendForTarget(Chat chat, User actor, String event, User target) {
         // a removed person is no longer a member, so add them as an extra receiver
         Long extraUserId = event.equals("MEMBER_REMOVED") ? target.getId() : null;
-        MessageResponse response = save(chat, actor, targetData(event, target), extraUserId);
+        MessageResponse response = save(chat, actor, targetData(chat, event, target), extraUserId);
 
         if (actor.getId().equals(target.getId())) return;
 
@@ -55,12 +55,12 @@ public class SystemMessageService {
     }
 
     public void sendAutoPromoted(Chat chat, User actor, User target) {
-        MessageResponse response = save(chat, actor, targetData("ADMIN_ADDED", target));
+        MessageResponse response = save(chat, actor, targetData(chat, "ADMIN_ADDED", target));
         notifyUser(chat, target, "You are now an admin", response.getId(), false);
     }
 
-    private Map<String, Object> targetData(String event, User target) {
-        return Map.of("event", event,
+    private Map<String, Object> targetData(Chat chat, String event, User target) {
+        return Map.of("event", event, "chatName", chat.getName(),
                 "targetId", target.getId(), "targetName", target.getUsername());
     }
 
