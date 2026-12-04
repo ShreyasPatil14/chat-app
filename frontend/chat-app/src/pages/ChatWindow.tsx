@@ -8,7 +8,7 @@ import { useSocket } from '../hooks/useSocket'
 import { blockUser, deleteChat, getMembers, getMyChats, setChatMuted, unblockUser } from '../api/chats'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { getMessages, PAGE_SIZE } from '../api/messages'
-import { formatChatTime, formatDayLabel, formatMessageTime, getDayKey } from '../utils/chat'
+import { formatChatTime, formatDayLabel, formatMessageTime, getDayKey, formatSystemMessage } from '../utils/chat'
 
 export default function ChatWindow() {
     const { chatId } = useParams()
@@ -441,20 +441,28 @@ export default function ChatWindow() {
                                     </span>
                                 </div>
                             )}
-                            <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                                <div
-                                    className={`max-w-[75%] rounded-lg px-3 py-2 ${mine ? 'bg-blue-600 text-white' : 'bg-white text-gray-900'
-                                        }`}
-                                >
-                                    {isGroup && !mine && (
-                                        <p className="text-xs font-semibold text-blue-600">{m.senderUsername}</p>
-                                    )}
-                                    <p className="whitespace-pre-wrap break-words">{m.content}</p>
-                                    <p className={`mt-1 text-right text-[10px] ${mine ? 'text-blue-100' : 'text-gray-400'}`}>
-                                        {formatMessageTime(m.createdAt)}
-                                    </p>
+                            {m.type === 'SYSTEM' ? (
+                                <div className="flex justify-center py-1">
+                                    <span className="bg-gray-200 text-gray-600 text-xs text-center rounded-full px-3 py-1">
+                                        {formatSystemMessage(m.content, m.senderUsername, user?.username)}
+                                    </span>
                                 </div>
-                            </div>
+                            ) : (
+                                <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+                                    <div
+                                        className={`max-w-[75%] rounded-lg px-3 py-2 ${mine ? 'bg-blue-600 text-white' : 'bg-white text-gray-900'
+                                            }`}
+                                    >
+                                        {isGroup && !mine && (
+                                            <p className="text-xs font-semibold text-blue-600">{m.senderUsername}</p>
+                                        )}
+                                        <p className="whitespace-pre-wrap break-words">{m.content}</p>
+                                        <p className={`mt-1 text-right text-[10px] ${mine ? 'text-blue-100' : 'text-gray-400'}`}>
+                                            {formatMessageTime(m.createdAt)}
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
                         </Fragment>
                     )
                 })}
