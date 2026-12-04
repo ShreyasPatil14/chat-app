@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import Avatar from '../components/Avatar'
-import { getMembers, removeMember } from '../api/chats'
+import { getChatDetails, getMembers, removeMember, updateGroup } from '../api/chats'
 import { getErrorMessage } from '../api/auth'
 import { useAuth } from '../hooks/useAuth'
 import { useSocket } from '../hooks/useSocket'
 import { formatChatTime, getAvatarColor, getInitials } from '../utils/chat'
-import type { ChatMember, ChatSummary, PresenceUpdate } from '../types/chat'
+import type { ChatDetails, ChatMember, ChatSummary, PresenceUpdate } from '../types/chat'
 
 export default function GroupInfo() {
   const { chatId } = useParams()
@@ -20,7 +20,19 @@ export default function GroupInfo() {
   const [leaving, setLeaving] = useState(false)
   const [removingId, setRemovingId] = useState<number | null>(null)
 
-  const groupName = chat?.name ?? 'Group'
+  const [details, setDetails] = useState<ChatDetails | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [nameInput, setNameInput] = useState('')
+  const [descInput, setDescInput] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const groupName = details?.name ?? chat?.name ?? 'Group'
+
+  useEffect(() => {
+    getChatDetails(Number(chatId))
+      .then(setDetails)
+      .catch((err) => setError(getErrorMessage(err)))
+  }, [chatId])
 
   useEffect(() => {
     getMembers(Number(chatId))
@@ -75,6 +87,28 @@ export default function GroupInfo() {
     }
   }
 
+  const startEdit = () => {
+    if (!details) return
+    setNameInput(details.name)
+    setDescInput(details.description ?? '')
+    setEditing(true)
+  }
+
+  const handleSave = async () => {
+    if (saving || !nameInput.trim()) return
+
+    setSaving(true)
+    setError('')
+    try {
+      setDetails(await updateGroup(Number(chatId), nameInput.trim(), descInput.trim()))
+      setEditing(false)
+    } catch (err) {
+      setError(getErrorMessage(err))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const statusOf = (m: ChatMember) => {
     if (m.id === user?.userId) return 'You'
     if (m.online) return 'online'
@@ -98,8 +132,52 @@ export default function GroupInfo() {
           >
             {getInitials(groupName)}
           </div>
-          <h2 className="mt-3 text-xl font-bold">{groupName}</h2>
-          <p className="text-sm text-gray-500">{members.length} members</p>
+          {editing ? (
+            <div className="mt-3 w-full max-w-sm px-4 space-y-2">
+              <input
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                maxLength={100}
+                placeholder="Group name"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2"
+              />
+              <textarea
+                value={descInput}
+                onChange={(e) => setDescInput(e.target.value)}
+                maxLength={255}
+                rows={3}
+                placeholder="Description"
+                className="w-full resize-none border border-gray-300 rounded-lg px-3 py-2"
+              />
+              <div className="flex justify-end gap-3">
+                <button onClick={() => setEditing(false)} className="text-gray-500 cursor-pointer">
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSave}
+                  disabled={saving || !nameInput.trim()}
+                  className="font-medium text-blue-600 cursor-pointer disabled:opacity-50"
+                >
+                  {saving ? 'Saving...' : 'Save'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <h2 className="mt-3 text-xl font-bold">{groupName}</h2>
+              <p className="text-sm text-gray-500">{members.length} members</p>
+              {details?.description && (
+                <p className="mt-2 px-6 text-center text-sm text-gray-700 whitespace-pre-wrap break-words">
+                  {details.description}
+                </p>
+              )}
+              {isAdmin && details && (
+                <button onClick={startEdit} className="mt-2 text-sm font-medium text-blue-600 cursor-pointer">
+                  {details.description ? 'Edit' : 'Edit name or add description'}
+                </button>
+              )}
+            </>
+          )}
         </div>
 
         {loading && <p className="p-4 text-center text-gray-500">Loading...</p>}
