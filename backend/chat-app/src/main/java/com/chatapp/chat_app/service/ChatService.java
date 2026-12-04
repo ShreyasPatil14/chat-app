@@ -1,9 +1,6 @@
 package com.chatapp.chat_app.service;
 
-import com.chatapp.chat_app.dto.ChatMemberResponse;
-import com.chatapp.chat_app.dto.ChatResponse;
-import com.chatapp.chat_app.dto.ChatSummaryResponse;
-import com.chatapp.chat_app.dto.CreateGroupRequest;
+import com.chatapp.chat_app.dto.*;
 import com.chatapp.chat_app.model.*;
 import com.chatapp.chat_app.repository.*;
 import org.springframework.transaction.annotation.Transactional;
@@ -290,5 +287,34 @@ public class ChatService {
                 .orElseThrow(() -> new IllegalArgumentException("You are not a member of this chat"));
         member.setMuted(muted);
         chatMemberRepository.save(member);
+    }
+
+    @Transactional(readOnly = true)
+    public ChatDetailsResponse getDetails(User currentUser, Long chatId) {
+        ChatMember member = chatMemberRepository.findByChatIdAndUserId(chatId, currentUser.getId())
+                .orElseThrow(() -> new IllegalArgumentException("You are not a member of this chat"));
+        Chat chat = member.getChat();
+        return new ChatDetailsResponse(chat.getId(), chat.getName(), chat.getDescription());
+    }
+
+    @Transactional
+    public ChatDetailsResponse updateGroup(User currentUser, Long chatId, UpdateGroupRequest request) {
+        ChatMember member = chatMemberRepository.findByChatIdAndUserId(chatId, currentUser.getId())
+                .orElseThrow(() -> new IllegalArgumentException("You are not a member of this chat"));
+        Chat chat = member.getChat();
+
+        if (chat.getType() != ChatType.GROUP) {
+            throw new IllegalArgumentException("Only group chats can be edited");
+        }
+        if (member.getRole() != MemberRole.ADMIN) {
+            throw new IllegalArgumentException("Only admins can edit the group");
+        }
+
+        String description = request.getDescription() == null ? "" : request.getDescription().trim();
+        chat.setName(request.getName().trim());
+        chat.setDescription(description.isEmpty() ? null : description);
+        chatRepository.save(chat);
+
+        return new ChatDetailsResponse(chat.getId(), chat.getName(), chat.getDescription());
     }
 }
