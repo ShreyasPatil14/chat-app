@@ -273,7 +273,7 @@ public class ChatService {
             systemMessageService.sendForTarget(chat, currentUser, "MEMBER_REMOVED", removed);
         }
         if (promoted != null) {
-            systemMessageService.sendForTarget(chat, currentUser, "ADMIN_ADDED", promoted);
+            systemMessageService.sendAutoPromoted(chat, currentUser, promoted);
         }
     }
 
