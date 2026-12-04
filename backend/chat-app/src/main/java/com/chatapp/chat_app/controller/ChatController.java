@@ -64,4 +64,17 @@ public class ChatController {
         chatService.setMuted(user, chatId, request.getMuted());
         return ResponseEntity.ok().build();
     }
+
+    @GetMapping("/{chatId}")
+    public ResponseEntity<ChatDetailsResponse> getDetails(@AuthenticationPrincipal User user,
+                                                          @PathVariable Long chatId) {
+        return ResponseEntity.ok(chatService.getDetails(user, chatId));
+    }
+
+    @PutMapping("/{chatId}")
+    public ResponseEntity<ChatDetailsResponse> updateGroup(@AuthenticationPrincipal User user,
+                                                           @PathVariable Long chatId,
+                                                           @Valid @RequestBody UpdateGroupRequest request) {
+        return ResponseEntity.ok(chatService.updateGroup(user, chatId, request));
+    }
 }
