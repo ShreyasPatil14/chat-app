@@ -89,3 +89,38 @@ export function formatTyping(names: string[], isGroup: boolean): string {
   const others = names.length - 2;
   return `${names[0]}, ${names[1]} and ${others} other${others > 1 ? "s" : ""} are typing...`;
 }
+
+export function formatSystemMessage(
+  content: string,
+  actorName: string,
+  myUsername?: string,
+): string {
+  let data: { event: string; targetName?: string; name?: string };
+  try {
+    data = JSON.parse(content);
+  } catch {
+    return content;
+  }
+
+  const actor = actorName === myUsername ? "You" : actorName;
+  const target = data.targetName === myUsername ? "you" : data.targetName;
+
+  switch (data.event) {
+    case "NAME_CHANGED":
+      return `${actor} changed the group name to "${data.name}"`;
+    case "DESCRIPTION_CHANGED":
+      return `${actor} changed the group description`;
+    case "MEMBER_ADDED":
+      return `${actor} added ${target}`;
+    case "MEMBER_REMOVED":
+      return `${actor} removed ${target}`;
+    case "MEMBER_LEFT":
+      return `${actor} left`;
+    case "ADMIN_ADDED":
+      return `${actor} made ${target} an admin`;
+    case "ADMIN_REMOVED":
+      return `${actor} removed ${target} as admin`;
+    default:
+      return "Group updated";
+  }
+}
