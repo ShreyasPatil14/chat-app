@@ -43,6 +43,7 @@ export default function ChatWindow() {
     const lastTypingSent = useRef(0)
     const [pending, setPending] = useState<PendingMessage[]>([])
     const sendTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({})
+    const [groupVersion, setGroupVersion] = useState(0)
 
     const removeTyping = useCallback((userId: number) => {
         clearTimeout(typingTimers.current[userId])
@@ -173,13 +174,21 @@ export default function ChatWindow() {
         const sub = client.subscribe('/user/queue/messages', (frame) => {
             const msg: Message = JSON.parse(frame.body)
             if (msg.chatId !== Number(chatId)) return
+            if (msg.type === 'SYSTEM') {
+                const data = JSON.parse(msg.content)
+                if (data.event === 'MEMBER_REMOVED' && data.targetId === user?.userId) {
+                    navigate('/', { replace: true })
+                    return
+                }
+                setGroupVersion((v) => v + 1)
+            }
             removeTyping(msg.senderId)
             if (msg.clientId) settlePending(msg.clientId)
             setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]))
         })
 
         return () => sub.unsubscribe()
-    }, [client, connected, chatId, removeTyping, settlePending])
+    }, [client, connected, chatId, removeTyping, settlePending, user?.userId, navigate])
 
     useEffect(() => {
         if (!client || !connected || !otherUserId) return
@@ -233,22 +242,24 @@ export default function ChatWindow() {
         getMembers(Number(chatId))
             .then((data) => setMemberCount(data.length))
             .catch(() => { })
-    }, [chatId, chat?.type])
+    }, [chatId, chat?.type, groupVersion])
 
     useEffect(() => {
         getMyChats()
             .then((list) => {
                 const found = list.find((c) => c.id === Number(chatId))
-                setFetchedChat(found)
-                if (found) {
-                    setMuted(found.muted)
-                    setOnline(found.online)
-                    setLastSeen(found.lastSeen)
-                    setBlockedByMe(found.blockedByMe)
+                if (!found) {
+                    navigate('/', { replace: true })
+                    return
                 }
+                setFetchedChat(found)
+                setMuted(found.muted)
+                setOnline(found.online)
+                setLastSeen(found.lastSeen)
+                setBlockedByMe(found.blockedByMe)
             })
             .catch(() => { })
-    }, [chatId])
+    }, [chatId, groupVersion, navigate])
 
     const handleTextChange = (value: string) => {
         setText(value)
