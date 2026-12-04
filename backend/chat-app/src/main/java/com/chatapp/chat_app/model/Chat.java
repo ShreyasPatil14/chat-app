@@ -25,6 +25,9 @@ public class Chat {
 
     private String name;
 
+    @Column(length = 255)
+    private String description;
+
     @ManyToOne
     @JoinColumn(name = "created_by", nullable = false)
     private User createdBy;
