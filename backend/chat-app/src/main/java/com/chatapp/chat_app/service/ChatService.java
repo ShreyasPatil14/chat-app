@@ -19,6 +19,7 @@ public class ChatService {
     private final MessageRepository messageRepository;
     private final PresenceService presenceService;
     private final BlockRepository blockRepository;
+    private final SystemMessageService systemMessageService;
 
     // create or get direct chat:
     @Transactional
@@ -179,13 +180,14 @@ public class ChatService {
             String lastMessage = last.map(Message::getContent).orElse(null);
             Instant lastMessageAt = last.map(Message::getCreatedAt).orElse(null);
             String lastMessageSender = last.map(m -> m.getSender().getUsername()).orElse(null);
+            MessageType lastMessageType = last.map(Message::getType).orElse(null);
 
             long lastRead = membership.getLastReadMessageId() != null ? membership.getLastReadMessageId() : 0L;
-            long unreadCount = messageRepository.countByChatIdAndIdGreaterThanAndSenderIdNot(
-                    chat.getId(), Math.max(lastRead, cleared), currentUser.getId());
+            long unreadCount = messageRepository.countByChatIdAndIdGreaterThanAndSenderIdNotAndType(
+                    chat.getId(), Math.max(lastRead, cleared), currentUser.getId(), MessageType.TEXT);
 
             result.add(new ChatSummaryResponse(
-                    chat.getId(), chat.getType(), name, otherUserId, online, lastSeen, lastMessage, lastMessageSender, lastMessageAt, unreadCount, membership.isMuted(), blockedByMe));
+                    chat.getId(), chat.getType(), name, otherUserId, online, lastSeen, lastMessage, lastMessageSender, lastMessageAt, unreadCount, membership.isMuted(), blockedByMe, lastMessageType));
         }
 
         return result;
@@ -217,6 +219,8 @@ public class ChatService {
         memberToAdd.setUser(newMember);
         memberToAdd.setRole(MemberRole.MEMBER);
         chatMemberRepository.save(memberToAdd);
+
+        systemMessageService.sendForTarget(chat, currentUser, "MEMBER_ADDED", newMember);
     }
 
     // remove member:
@@ -241,6 +245,7 @@ public class ChatService {
             throw new IllegalArgumentException("Only admins can remove members");
         }
 
+        User promoted = null;
         if (target.get().getRole() == MemberRole.ADMIN) {
             List<ChatMember> others = chatMemberRepository.findByChatId(chatId).stream()
                     .filter(m -> !m.getId().equals(target.get().getId()))
@@ -255,10 +260,21 @@ public class ChatService {
                         .get();
                 newAdmin.setRole(MemberRole.ADMIN);
                 chatMemberRepository.save(newAdmin);
+                promoted = newAdmin.getUser();
             }
         }
 
+        User removed = target.get().getUser();
         chatMemberRepository.delete(target.get());
+
+        if (currentUser.getId().equals(userId)) {
+            systemMessageService.send(chat, currentUser, "MEMBER_LEFT");
+        } else {
+            systemMessageService.sendForTarget(chat, currentUser, "MEMBER_REMOVED", removed);
+        }
+        if (promoted != null) {
+            systemMessageService.sendForTarget(chat, currentUser, "ADMIN_ADDED", promoted);
+        }
     }
 
     // delete a direct chat for the current user only:
@@ -311,9 +327,17 @@ public class ChatService {
         }
 
         String description = request.getDescription() == null ? "" : request.getDescription().trim();
-        chat.setName(request.getName().trim());
-        chat.setDescription(description.isEmpty() ? null : description);
+        String name = request.getName().trim();
+        String newDescription = description.isEmpty() ? null : description;
+        boolean nameChanged = !name.equals(chat.getName());
+        boolean descriptionChanged = !Objects.equals(newDescription, chat.getDescription());
+
+        chat.setName(name);
+        chat.setDescription(newDescription);
         chatRepository.save(chat);
+
+        if (nameChanged) systemMessageService.sendNameChanged(chat, currentUser);
+        if (descriptionChanged) systemMessageService.send(chat, currentUser, "DESCRIPTION_CHANGED");
 
         return new ChatDetailsResponse(chat.getId(), chat.getName(), chat.getDescription());
     }
@@ -348,5 +372,8 @@ public class ChatService {
 
         target.setRole(role);
         chatMemberRepository.save(target);
+
+        systemMessageService.sendForTarget(target.getChat(), currentUser,
+                role == MemberRole.ADMIN ? "ADMIN_ADDED" : "ADMIN_REMOVED", target.getUser());
     }
 }
