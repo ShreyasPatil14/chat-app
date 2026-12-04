@@ -7,6 +7,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useSocket } from '../hooks/useSocket'
 import { formatChatTime, getAvatarColor, getInitials } from '../utils/chat'
 import type { ChatDetails, ChatMember, ChatSummary, PresenceUpdate } from '../types/chat'
+import type { Message } from '../types/message'
 
 export default function GroupInfo() {
   const { chatId } = useParams()
@@ -25,6 +26,7 @@ export default function GroupInfo() {
   const [nameInput, setNameInput] = useState('')
   const [descInput, setDescInput] = useState('')
   const [saving, setSaving] = useState(false)
+  const [version, setVersion] = useState(0)
 
   const groupName = details?.name ?? chat?.name ?? 'Group'
 
@@ -32,14 +34,14 @@ export default function GroupInfo() {
     getChatDetails(Number(chatId))
       .then(setDetails)
       .catch((err) => setError(getErrorMessage(err)))
-  }, [chatId])
+  }, [chatId, version])
 
   useEffect(() => {
     getMembers(Number(chatId))
       .then((data) => setMembers(data))
       .catch((err) => setError(getErrorMessage(err)))
       .finally(() => setLoading(false))
-  }, [chatId])
+  }, [chatId, version])
 
   useEffect(() => {
     if (!client || !connected) return
@@ -53,6 +55,24 @@ export default function GroupInfo() {
 
     return () => sub.unsubscribe()
   }, [client, connected])
+
+  useEffect(() => {
+    if (!client || !connected) return
+
+    const sub = client.subscribe('/user/queue/messages', (frame) => {
+      const msg: Message = JSON.parse(frame.body)
+      if (msg.chatId !== Number(chatId) || msg.type !== 'SYSTEM') return
+
+      const data = JSON.parse(msg.content)
+      if (data.event === 'MEMBER_REMOVED' && data.targetId === user?.userId) {
+        navigate('/', { replace: true })
+        return
+      }
+      setVersion((v) => v + 1)
+    })
+
+    return () => sub.unsubscribe()
+  }, [client, connected, chatId, user?.userId, navigate])
 
   const handleLeave = async () => {
     if (!user || leaving) return
