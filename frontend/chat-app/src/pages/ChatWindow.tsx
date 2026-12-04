@@ -14,7 +14,7 @@ export default function ChatWindow() {
     const { chatId } = useParams()
     const stateChat = useLocation().state?.chat as ChatSummary | undefined
     const [fetchedChat, setFetchedChat] = useState<ChatSummary | undefined>()
-    const chat = stateChat ?? fetchedChat
+    const chat = fetchedChat ?? stateChat
     const navigate = useNavigate()
     const { user } = useAuth()
     const [messages, setMessages] = useState<Message[]>([])
