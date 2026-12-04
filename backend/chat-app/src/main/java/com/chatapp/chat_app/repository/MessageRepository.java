@@ -1,6 +1,7 @@
 package com.chatapp.chat_app.repository;
 
 import com.chatapp.chat_app.model.Message;
+import com.chatapp.chat_app.model.MessageType;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import org.springframework.data.domain.Pageable;
@@ -25,4 +26,6 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     List<Message> findByChatIdAndIdGreaterThanAndIdLessThanOrderByIdDesc(Long chatId, Long after, Long before, Pageable pageable);
 
     Optional<Message> findBySenderIdAndClientId(Long senderId, String clientId);
+
+    long countByChatIdAndIdGreaterThanAndSenderIdNotAndType(Long chatId, Long id, Long senderId, MessageType type);
 }
