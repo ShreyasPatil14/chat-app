@@ -37,3 +37,9 @@ export interface ChatMember {
   online: boolean
   lastSeen: string | null
 }
+
+export interface ChatDetails {
+  id: number
+  name: string
+  description: string | null
+}
