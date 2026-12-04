@@ -317,4 +317,36 @@ public class ChatService {
 
         return new ChatDetailsResponse(chat.getId(), chat.getName(), chat.getDescription());
     }
+
+    @Transactional
+    public void updateRole(User currentUser, Long chatId, Long userId, MemberRole role) {
+        ChatMember caller = chatMemberRepository.findByChatIdAndUserId(chatId, currentUser.getId())
+                .orElseThrow(() -> new IllegalArgumentException("You are not a member of this chat"));
+
+        if (caller.getChat().getType() != ChatType.GROUP) {
+            throw new IllegalArgumentException("Roles apply only to group chats");
+        }
+        if (caller.getRole() != MemberRole.ADMIN) {
+            throw new IllegalArgumentException("Only admins can change roles");
+        }
+
+        ChatMember target = chatMemberRepository.findByChatIdAndUserId(chatId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("User is not a member of this chat"));
+
+        if (target.getRole() == role) {
+            return;
+        }
+
+        if (role == MemberRole.MEMBER) {
+            long admins = chatMemberRepository.findByChatId(chatId).stream()
+                    .filter(m -> m.getRole() == MemberRole.ADMIN)
+                    .count();
+            if (admins <= 1) {
+                throw new IllegalArgumentException("Make someone else an admin first");
+            }
+        }
+
+        target.setRole(role);
+        chatMemberRepository.save(target);
+    }
 }
