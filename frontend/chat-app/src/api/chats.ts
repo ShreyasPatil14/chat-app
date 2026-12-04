@@ -33,3 +33,6 @@ export const getChatDetails = (chatId: number) =>
 
 export const updateGroup = (chatId: number, name: string, description: string) =>
   api.put<ChatDetails>(`/api/chats/${chatId}`, { name, description }).then((res) => res.data)
+
+export const updateRole = (chatId: number, userId: number, role: 'ADMIN' | 'MEMBER') =>
+  api.put(`/api/chats/${chatId}/members/${userId}/role`, { role })
