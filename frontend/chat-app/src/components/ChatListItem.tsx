@@ -1,5 +1,5 @@
 import Avatar from './Avatar'
-import { formatChatTime } from '../utils/chat'
+import { formatChatTime, formatSystemMessage } from '../utils/chat'
 import type { ChatSummary } from '../types/chat'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
@@ -15,7 +15,9 @@ export default function ChatListItem({
   const { user } = useAuth()
 
   let preview = chat.lastMessage ?? 'No messages yet'
-  if (chat.type === 'GROUP' && chat.lastMessage && chat.lastMessageSender) {
+  if (chat.lastMessageType === 'SYSTEM' && chat.lastMessage) {
+    preview = formatSystemMessage(chat.lastMessage, chat.lastMessageSender ?? '', user?.username)
+  } else if (chat.type === 'GROUP' && chat.lastMessage && chat.lastMessageSender) {
     const who = chat.lastMessageSender === user?.username ? 'You' : chat.lastMessageSender
     preview = `${who}: ${chat.lastMessage}`
   }
