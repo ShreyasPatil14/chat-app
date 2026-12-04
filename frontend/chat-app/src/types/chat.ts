@@ -1,3 +1,5 @@
+import type { MessageType } from './message'
+
 export type ChatType = 'DIRECT' | 'GROUP'
 
 export interface ChatResponse {
@@ -19,6 +21,7 @@ export interface ChatSummary {
   unreadCount: number
   muted: boolean
   blockedByMe: boolean
+  lastMessageType: MessageType | null
 }
 
 export interface PresenceUpdate {
