@@ -1,5 +1,5 @@
 import { api } from './axios'
-import type { ChatResponse, ChatSummary, ChatMember } from '../types/chat'
+import type { ChatResponse, ChatSummary, ChatMember, ChatDetails } from '../types/chat'
 
 export const getMyChats = () =>
   api.get<ChatSummary[]>('/api/chats').then((res) => res.data)
@@ -27,3 +27,9 @@ export const setChatMuted = (chatId: number, muted: boolean) =>
 export const blockUser = (userId: number) => api.put(`/api/users/${userId}/block`)
 
 export const unblockUser = (userId: number) => api.delete(`/api/users/${userId}/block`)
+
+export const getChatDetails = (chatId: number) =>
+  api.get<ChatDetails>(`/api/chats/${chatId}`).then((res) => res.data)
+
+export const updateGroup = (chatId: number, name: string, description: string) =>
+  api.put<ChatDetails>(`/api/chats/${chatId}`, { name, description }).then((res) => res.data)
