@@ -77,4 +77,13 @@ public class ChatController {
                                                            @Valid @RequestBody UpdateGroupRequest request) {
         return ResponseEntity.ok(chatService.updateGroup(user, chatId, request));
     }
+
+    @PutMapping("/{chatId}/members/{userId}/role")
+    public ResponseEntity<Void> updateRole(@AuthenticationPrincipal User user,
+                                           @PathVariable Long chatId,
+                                           @PathVariable Long userId,
+                                           @Valid @RequestBody UpdateRoleRequest request) {
+        chatService.updateRole(user, chatId, userId, request.getRole());
+        return ResponseEntity.noContent().build();
+    }
 }
