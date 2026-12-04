@@ -12,6 +12,11 @@ import org.springframework.stereotype.Service;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import java.util.ArrayList;
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class SystemMessageService {
@@ -31,7 +36,9 @@ public class SystemMessageService {
     }
 
     public void sendForTarget(Chat chat, User actor, String event, User target) {
-        MessageResponse response = save(chat, actor, targetData(event, target));
+        // a removed person is no longer a member, so add them as an extra receiver
+        Long extraUserId = event.equals("MEMBER_REMOVED") ? target.getId() : null;
+        MessageResponse response = save(chat, actor, targetData(event, target), extraUserId);
 
         if (actor.getId().equals(target.getId())) return;
 
@@ -70,6 +77,10 @@ public class SystemMessageService {
     }
 
     private MessageResponse save(Chat chat, User actor, Map<String, Object> data) {
+        return save(chat, actor, data, null);
+    }
+
+    private MessageResponse save(Chat chat, User actor, Map<String, Object> data, Long extraUserId) {
         Message message = new Message();
         message.setChat(chat);
         message.setSender(actor);
@@ -77,10 +88,22 @@ public class SystemMessageService {
         message.setContent(objectMapper.valueToTree(new HashMap<>(data)).toString());
 
         MessageResponse response = MessageResponse.from(messageRepository.save(message));
-        for (ChatMember member : chatMemberRepository.findByChatId(chat.getId())) {
-            messagingTemplate.convertAndSendToUser(
-                    member.getUser().getId().toString(), "/queue/messages", response);
-        }
+
+        List<Long> receivers = new ArrayList<>(chatMemberRepository.findByChatId(chat.getId()).stream()
+                .map(m -> m.getUser().getId())
+                .toList());
+        if (extraUserId != null) receivers.add(extraUserId);
+
+        // send only after the changes are committed to the database
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                for (Long userId : receivers) {
+                    messagingTemplate.convertAndSendToUser(userId.toString(), "/queue/messages", response);
+                }
+            }
+        });
+
         return response;
     }
 }
