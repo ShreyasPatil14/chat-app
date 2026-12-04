@@ -1,6 +1,7 @@
 package com.chatapp.chat_app.dto;
 
 import com.chatapp.chat_app.model.ChatType;
+import com.chatapp.chat_app.model.MessageType;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -24,4 +25,5 @@ public class ChatSummaryResponse {
     private long unreadCount;
     private boolean muted;
     private boolean blockedByMe;
+    private MessageType lastMessageType;
 }
