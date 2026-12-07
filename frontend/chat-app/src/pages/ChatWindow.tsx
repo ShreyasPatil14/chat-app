@@ -461,7 +461,7 @@ export default function ChatWindow() {
                             ) : (
                                 <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
                                     <div
-                                        className={`max-w-[75%] rounded-lg px-3 py-2 ${mine ? 'bg-blue-600 text-white' : 'bg-white text-gray-900'
+                                        className={`select-none [-webkit-touch-callout:none] max-w-[75%] rounded-lg px-3 py-2 ${mine ? 'bg-blue-600 text-white' : 'bg-white text-gray-900'
                                             }`}
                                     >
                                         {isGroup && !mine && (
