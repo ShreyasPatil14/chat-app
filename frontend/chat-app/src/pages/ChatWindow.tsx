@@ -142,14 +142,21 @@ export default function ChatWindow() {
         if (!connected) return
 
         getMessages(Number(chatId))
-            .then((data) =>
+            .then((data) => {
+                if (data.length === 0) return
+                const oldest = Math.min(...data.map((m) => m.id))
+                const newest = Math.max(...data.map((m) => m.id))
+
                 setMessages((prev) => {
                     const current = prev.filter((m) => m.chatId === Number(chatId))
-                    const known = new Set(current.map((m) => m.id))
-                    const fresh = data.filter((m) => !known.has(m.id))
-                    return fresh.length ? [...current, ...fresh].sort((a, b) => a.id - b.id) : current
-                }),
-            )
+                    // fewer than a full page means this is every message in the chat,
+                    // otherwise keep the older ones loaded by scrolling up
+                    const older = data.length < PAGE_SIZE ? [] : current.filter((m) => m.id < oldest)
+                    // keep anything that arrived live while the request was running
+                    const newer = current.filter((m) => m.id > newest)
+                    return [...older, ...data, ...newer].sort((a, b) => a.id - b.id)
+                })
+            })
             .catch(() => { })
     }, [connected, chatId])
 
