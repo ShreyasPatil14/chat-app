@@ -7,7 +7,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
+import com.chatapp.chat_app.dto.DeleteMessagesRequest;
+import jakarta.validation.Valid;
 import java.util.List;
 
 @RestController
@@ -28,5 +29,12 @@ public class MessageController {
     @GetMapping("/api/messages/sync")
     public ResponseEntity<List<MessageResponse>> syncMessages(@AuthenticationPrincipal User user){
         return ResponseEntity.ok(messageService.syncMessages(user));
+    }
+
+    @PostMapping("/api/messages/delete")
+    public ResponseEntity<Void> deleteMessages(@AuthenticationPrincipal User user,
+                                               @Valid @RequestBody DeleteMessagesRequest request) {
+        messageService.deleteMessages(user, request.getChatId(), request.getMessageIds());
+        return ResponseEntity.noContent().build();
     }
 }
