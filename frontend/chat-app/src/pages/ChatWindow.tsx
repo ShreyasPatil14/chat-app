@@ -7,7 +7,7 @@ import type { Message, PendingMessage } from '../types/message'
 import { useSocket } from '../hooks/useSocket'
 import { blockUser, deleteChat, getMembers, getMyChats, setChatMuted, unblockUser } from '../api/chats'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react'
-import { getMessages, PAGE_SIZE } from '../api/messages'
+import { getMessages, PAGE_SIZE, deleteMessages } from '../api/messages'
 import { formatChatTime, formatDayLabel, formatMessageTime, getDayKey, formatSystemMessage } from '../utils/chat'
 
 export default function ChatWindow() {
@@ -50,6 +50,8 @@ export default function ChatWindow() {
     const pressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
     const longPressed = useRef(false)
     const selecting = selected.length > 0
+    const [deletingMessages, setDeletingMessages] = useState(false)
+    const skipAutoScroll = useRef(false)
 
     const removeTyping = useCallback((userId: number) => {
         clearTimeout(typingTimers.current[userId])
@@ -60,6 +62,16 @@ export default function ChatWindow() {
             delete next[userId]
             return next
         })
+    }, [])
+
+    const removeMessages = useCallback((ids: number[]) => {
+        const gone = new Set(ids)
+        setMessages((prev) => {
+            if (!prev.some((m) => gone.has(m.id))) return prev
+            skipAutoScroll.current = true
+            return prev.filter((m) => !gone.has(m.id))
+        })
+        setSelected((prev) => prev.filter((id) => !gone.has(id)))
     }, [])
 
     const markFailed = useCallback((clientId: string) => {
@@ -169,6 +181,8 @@ export default function ChatWindow() {
         if (prevScrollHeight.current !== null) {
             list.scrollTop += list.scrollHeight - prevScrollHeight.current
             prevScrollHeight.current = null
+        } else if (skipAutoScroll.current) {
+            skipAutoScroll.current = false
         } else {
             bottomRef.current?.scrollIntoView()
         }
@@ -228,6 +242,18 @@ export default function ChatWindow() {
             setTypingUsers({})
         }
     }, [client, connected, chatId, removeTyping])
+
+    useEffect(() => {
+        if (!client || !connected) return
+
+        const sub = client.subscribe('/user/queue/message-deleted', (frame) => {
+            const e: { chatId: number; messageIds: number[] } = JSON.parse(frame.body)
+            if (e.chatId !== Number(chatId)) return
+            removeMessages(e.messageIds)
+        })
+
+        return () => sub.unsubscribe()
+    }, [client, connected, chatId, removeMessages])
 
     useEffect(() => {
         if (!client || !connected) return
@@ -397,6 +423,24 @@ export default function ChatWindow() {
         }
     }
 
+    const handleDeleteSelected = async () => {
+        if (deletingMessages || selected.length === 0) return
+
+        const count = selected.length
+        const question = count === 1 ? 'Delete this message for everyone?' : `Delete ${count} messages for everyone?`
+        if (!window.confirm(question)) return
+
+        setDeletingMessages(true)
+        try {
+            await deleteMessages(Number(chatId), selected)
+            removeMessages(selected)
+        } catch (err) {
+            setError(getErrorMessage(err))
+        } finally {
+            setDeletingMessages(false)
+        }
+    }
+
     const name = chat?.name ?? 'Chat'
     const isGroup = chat?.type === 'GROUP'
 
@@ -438,6 +482,15 @@ export default function ChatWindow() {
                         {selected.length === 1 && (
                             <button onClick={handleCopy} className="font-medium text-blue-600 cursor-pointer">
                                 {copied ? 'Copied' : 'Copy'}
+                            </button>
+                        )}
+                        {selectionMine && (
+                            <button
+                                onClick={handleDeleteSelected}
+                                disabled={deletingMessages}
+                                className="font-medium text-red-600 cursor-pointer disabled:opacity-50"
+                            >
+                                {deletingMessages ? 'Deleting...' : 'Delete'}
                             </button>
                         )}
                     </div>
