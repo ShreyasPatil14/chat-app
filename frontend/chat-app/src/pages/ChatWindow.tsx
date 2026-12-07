@@ -44,6 +44,12 @@ export default function ChatWindow() {
     const [pending, setPending] = useState<PendingMessage[]>([])
     const sendTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({})
     const [groupVersion, setGroupVersion] = useState(0)
+    const [selected, setSelected] = useState<number[]>([])
+    const [selectionMine, setSelectionMine] = useState(false)
+    const [copied, setCopied] = useState(false)
+    const pressTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+    const longPressed = useRef(false)
+    const selecting = selected.length > 0
 
     const removeTyping = useCallback((userId: number) => {
         clearTimeout(typingTimers.current[userId])
@@ -339,6 +345,58 @@ export default function ChatWindow() {
         }
     }
 
+    const startSelect = (m: Message) => {
+        setSelectionMine(m.senderId === user?.userId)
+        setSelected([m.id])
+    }
+
+    const toggleSelect = (m: Message) => {
+        if (selectionMine) {
+            if (m.senderId !== user?.userId) return
+            setSelected((prev) =>
+                prev.includes(m.id) ? prev.filter((id) => id !== m.id) : [...prev, m.id],
+            )
+        } else if (selected.includes(m.id)) {
+            setSelected([])
+        }
+    }
+
+    const handlePressStart = (m: Message) => {
+        longPressed.current = false
+        if (selecting) return
+        pressTimer.current = setTimeout(() => {
+            longPressed.current = true
+            startSelect(m)
+        }, 500)
+    }
+
+    const cancelPress = () => clearTimeout(pressTimer.current)
+
+    const handleBubbleClick = (m: Message) => {
+        if (longPressed.current) {
+            longPressed.current = false
+            return
+        }
+        if (selecting) toggleSelect(m)
+    }
+
+    const clearSelection = () => setSelected([])
+
+    const handleCopy = async () => {
+        const msg = messages.find((m) => m.id === selected[0])
+        if (!msg) return
+        try {
+            await navigator.clipboard.writeText(msg.content)
+            setCopied(true)
+            setTimeout(() => {
+                setCopied(false)
+                setSelected([])
+            }, 700)
+        } catch {
+            setError('Could not copy the message')
+        }
+    }
+
     const name = chat?.name ?? 'Chat'
     const isGroup = chat?.type === 'GROUP'
 
@@ -366,66 +424,86 @@ export default function ChatWindow() {
 
     return (
         <div className="h-screen flex flex-col">
-            <header className="flex items-center gap-3 px-4 py-3 border-b">
-                <button onClick={() => navigate('/')} className="text-xl text-gray-600">
-                    &larr;
-                </button>
-                <button
-                    onClick={() => navigate(`/chats/${chatId}/info`, { state: { chat } })}
-                    disabled={!isGroup}
-                    className={`flex items-center gap-3 min-w-0 text-left ${isGroup ? 'cursor-pointer' : 'cursor-default'}`}
-                >
-                    <Avatar name={name} />
-                    <div className="min-w-0">
-                        <p className="font-medium truncate">{name}</p>
-                        {(typingText || status) && (
-                            <p className={'text-xs truncate text-gray-500'}>
-                                {typingText || status}
-                            </p>
+            {selecting ? (
+                <header className="flex items-center gap-3 px-4 py-3 border-b bg-blue-50">
+                    <button
+                        onClick={clearSelection}
+                        aria-label="Cancel selection"
+                        className="text-xl text-gray-600 cursor-pointer"
+                    >
+                        &#10005;
+                    </button>
+                    <p className="font-medium">{selected.length} selected</p>
+                    <div className="ml-auto flex items-center gap-4">
+                        {selected.length === 1 && (
+                            <button onClick={handleCopy} className="font-medium text-blue-600 cursor-pointer">
+                                {copied ? 'Copied' : 'Copy'}
+                            </button>
                         )}
                     </div>
-                </button>
-                {chat && (
-                    <div className="relative ml-auto">
-                        <button
-                            onClick={() => setMenuOpen(!menuOpen)}
-                            aria-label="Menu"
-                            className="px-2 text-xl text-gray-600 cursor-pointer"
-                        >
-                            &#8942;
-                        </button>
-                        {menuOpen && (
-                            <>
-                                <div className="fixed inset-0" onClick={() => setMenuOpen(false)} />
-                                <div className="absolute right-0 top-full mt-1 z-10 bg-white rounded-lg shadow-lg border overflow-hidden">
-                                    <button
-                                        onClick={handleToggleMute}
-                                        className="block w-full whitespace-nowrap text-left px-4 py-3 hover:bg-gray-100 cursor-pointer"
-                                    >
-                                        {muted ? 'Unmute notifications' : 'Mute notifications'}
-                                    </button>
-                                    {chat.type === 'DIRECT' && (
+                </header>
+            ) : (
+                <header className="flex items-center gap-3 px-4 py-3 border-b">
+                    <button onClick={() => navigate('/')} className="text-xl text-gray-600">
+                        &larr;
+                    </button>
+                    <button
+                        onClick={() => navigate(`/chats/${chatId}/info`, { state: { chat } })}
+                        disabled={!isGroup}
+                        className={`flex items-center gap-3 min-w-0 text-left ${isGroup ? 'cursor-pointer' : 'cursor-default'}`}
+                    >
+                        <Avatar name={name} />
+                        <div className="min-w-0">
+                            <p className="font-medium truncate">{name}</p>
+                            {(typingText || status) && (
+                                <p className={'text-xs truncate text-gray-500'}>
+                                    {typingText || status}
+                                </p>
+                            )}
+                        </div>
+                    </button>
+                    {chat && (
+                        <div className="relative ml-auto">
+                            <button
+                                onClick={() => setMenuOpen(!menuOpen)}
+                                aria-label="Menu"
+                                className="px-2 text-xl text-gray-600 cursor-pointer"
+                            >
+                                &#8942;
+                            </button>
+                            {menuOpen && (
+                                <>
+                                    <div className="fixed inset-0" onClick={() => setMenuOpen(false)} />
+                                    <div className="absolute right-0 top-full mt-1 z-10 bg-white rounded-lg shadow-lg border overflow-hidden">
                                         <button
-                                            onClick={handleToggleBlock}
+                                            onClick={handleToggleMute}
                                             className="block w-full whitespace-nowrap text-left px-4 py-3 hover:bg-gray-100 cursor-pointer"
                                         >
-                                            {blockedByMe ? 'Unblock user' : 'Block user'}
+                                            {muted ? 'Unmute notifications' : 'Mute notifications'}
                                         </button>
-                                    )}
-                                    {chat.type === 'DIRECT' && (
-                                        <button
-                                            onClick={handleDelete}
-                                            className="block w-full whitespace-nowrap text-left px-4 py-3 text-red-600 hover:bg-gray-100 cursor-pointer"
-                                        >
-                                            Delete chat
-                                        </button>
-                                    )}
-                                </div>
-                            </>
-                        )}
-                    </div>
-                )}
-            </header>
+                                        {chat.type === 'DIRECT' && (
+                                            <button
+                                                onClick={handleToggleBlock}
+                                                className="block w-full whitespace-nowrap text-left px-4 py-3 hover:bg-gray-100 cursor-pointer"
+                                            >
+                                                {blockedByMe ? 'Unblock user' : 'Block user'}
+                                            </button>
+                                        )}
+                                        {chat.type === 'DIRECT' && (
+                                            <button
+                                                onClick={handleDelete}
+                                                className="block w-full whitespace-nowrap text-left px-4 py-3 text-red-600 hover:bg-gray-100 cursor-pointer"
+                                            >
+                                                Delete chat
+                                            </button>
+                                        )}
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    )}
+                </header>
+            )}
 
             <div
                 ref={listRef}
@@ -443,6 +521,9 @@ export default function ChatWindow() {
                 {messages.map((m, i) => {
                     const mine = m.senderId === user?.userId
                     const showDay = i === 0 || getDayKey(messages[i - 1].createdAt) !== getDayKey(m.createdAt)
+                    const isSelected = selected.includes(m.id)
+                    const selectable = !selecting || (selectionMine && mine)
+                    const dimmed = selecting && !isSelected && !selectable
                     return (
                         <Fragment key={m.id}>
                             {showDay && (
@@ -459,10 +540,20 @@ export default function ChatWindow() {
                                     </span>
                                 </div>
                             ) : (
-                                <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+                                <div
+                                    className={`flex ${mine ? 'justify-end' : 'justify-start'} ${isSelected ? 'bg-blue-100 -mx-4 px-4 py-1' : ''}`}
+                                >
                                     <div
+                                        onPointerDown={(e) => {
+                                            if (e.button === 0) handlePressStart(m)
+                                        }}
+                                        onPointerUp={cancelPress}
+                                        onPointerLeave={cancelPress}
+                                        onPointerCancel={cancelPress}
+                                        onClick={() => handleBubbleClick(m)}
+                                        onContextMenu={(e) => e.preventDefault()}
                                         className={`select-none [-webkit-touch-callout:none] max-w-[75%] rounded-lg px-3 py-2 ${mine ? 'bg-blue-600 text-white' : 'bg-white text-gray-900'
-                                            }`}
+                                            } ${dimmed ? 'opacity-50' : ''}`}
                                     >
                                         {isGroup && !mine && (
                                             <p className="text-xs font-semibold text-blue-600">{m.senderUsername}</p>
