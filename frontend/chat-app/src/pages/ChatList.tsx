@@ -119,6 +119,16 @@ export default function ChatList() {
     }
   }, [client, connected, removeTyping])
 
+  useEffect(() => {
+    if (!client || !connected) return
+
+    const sub = client.subscribe('/user/queue/message-deleted', () => {
+      getMyChats().then(setChats).catch(() => { })
+    })
+
+    return () => sub.unsubscribe()
+  }, [client, connected])
+
   const sorted = [...chats].sort(
     (a, b) =>
       (b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0) -
