@@ -12,3 +12,5 @@ export const getMessages = (chatId: number, before?: number, limit = PAGE_SIZE) 
 export const syncMessages = () =>
   api.get<Message[]>("/api/messages/sync").then((res) => res.data);
 
+export const deleteMessages = (chatId: number, messageIds: number[]) =>
+  api.post('/api/messages/delete', { chatId, messageIds })
