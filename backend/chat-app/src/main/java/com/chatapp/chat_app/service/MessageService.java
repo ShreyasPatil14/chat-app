@@ -13,7 +13,13 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.chatapp.chat_app.dto.MessageDeletedResponse;
+import com.chatapp.chat_app.model.MessageType;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.util.HashSet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -25,6 +31,7 @@ public class MessageService {
     private final ChatMemberRepository chatMemberRepository;
     private final ChatRepository chatRepository;
     private final BlockRepository blockRepository;
+    private final SimpMessagingTemplate messagingTemplate;
 
     private void checkNotBlocked(User sender, Long chatId) {
         for (ChatMember member : chatMemberRepository.findByChatId(chatId)) {
@@ -159,5 +166,49 @@ public class MessageService {
             m.setLastDeliveredMessageId(request.getMessageId());
         }
         chatMemberRepository.save(m);
+    }
+
+    // delete own text messages for everyone:
+    @Transactional
+    public void deleteMessages(User user, Long chatId, List<Long> messageIds) {
+        if (!chatMemberRepository.existsByChatIdAndUserId(chatId, user.getId())) {
+            throw new IllegalArgumentException("You are not a member of this chat");
+        }
+
+        List<Message> messages = messageRepository.findAllById(new HashSet<>(messageIds));
+
+        for (Message m : messages) {
+            if (!m.getChat().getId().equals(chatId)) {
+                throw new IllegalArgumentException("Invalid request");
+            }
+            if (!m.getSender().getId().equals(user.getId())) {
+                throw new IllegalArgumentException("You can delete only your own messages");
+            }
+            if (m.getType() != MessageType.TEXT) {
+                throw new IllegalArgumentException("Only text messages can be deleted");
+            }
+        }
+
+        // already deleted (for example from another device): nothing left to do
+        if (messages.isEmpty()) return;
+
+        List<Long> deletedIds = messages.stream().map(Message::getId).toList();
+        List<Long> receivers = chatMemberRepository.findByChatId(chatId).stream()
+                .map(m -> m.getUser().getId())
+                .toList();
+
+        messageRepository.deleteAll(messages);
+
+        // tell the members only after the delete is committed
+        MessageDeletedResponse event = new MessageDeletedResponse(chatId, deletedIds);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                for (Long userId : receivers) {
+                    messagingTemplate.convertAndSendToUser(
+                            userId.toString(), "/queue/message-deleted", event);
+                }
+            }
+        });
     }
 }
