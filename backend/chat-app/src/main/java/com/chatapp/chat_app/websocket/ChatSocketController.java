@@ -57,9 +57,9 @@ public class ChatSocketController {
 
         MessageResponse response = messageService.saveMessage(sender, request);
 
-        List<ChatMember> members = chatMemberRepository.findByChatId(request.getChatId());
+        List<ChatMember> members = chatMemberRepository.findByChatId(response.getChatId());
 
-        Chat chat = chatRepository.findById(request.getChatId())
+        Chat chat = chatRepository.findById(response.getChatId())
                 .orElseThrow(() -> new IllegalArgumentException("Chat not found"));
         boolean isGroup = chat.getType() == ChatType.GROUP;
         String pushTitle = isGroup ? chat.getName() : response.getSenderUsername();
