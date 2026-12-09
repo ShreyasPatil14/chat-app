@@ -10,8 +10,8 @@ import lombok.*;
 @AllArgsConstructor
 @NoArgsConstructor
 public class SendMessageRequest {
-    @NotNull
     private Long chatId;
+    private Long recipientId;
     @NotBlank
     @Size(max=2000)
     private String content;
