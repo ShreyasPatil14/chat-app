@@ -32,19 +32,50 @@ public class MessageService {
     private final ChatRepository chatRepository;
     private final BlockRepository blockRepository;
     private final SimpMessagingTemplate messagingTemplate;
+    private final ChatService chatService;
+
+    private void checkPairNotBlocked(Long senderId, Long otherId) {
+        if (blockRepository.existsByBlockerIdAndBlockedId(senderId, otherId)) {
+            throw new IllegalArgumentException("Unblock this user to send messages");
+        }
+        if (blockRepository.existsByBlockerIdAndBlockedId(otherId, senderId)) {
+            throw new IllegalArgumentException("Message could not be sent");
+        }
+    }
 
     private void checkNotBlocked(User sender, Long chatId) {
         for (ChatMember member : chatMemberRepository.findByChatId(chatId)) {
             Long otherId = member.getUser().getId();
             if (otherId.equals(sender.getId())) continue;
-
-            if (blockRepository.existsByBlockerIdAndBlockedId(sender.getId(), otherId)) {
-                throw new IllegalArgumentException("Unblock this user to send messages");
-            }
-            if (blockRepository.existsByBlockerIdAndBlockedId(otherId, sender.getId())) {
-                throw new IllegalArgumentException("Message could not be sent");
-            }
+            checkPairNotBlocked(sender.getId(), otherId);
         }
+    }
+
+    private Chat resolveChat(User sender, SendMessageRequest request) {
+        boolean hasChat = request.getChatId() != null;
+        boolean hasRecipient = request.getRecipientId() != null;
+        if (hasChat == hasRecipient) {
+            throw new IllegalArgumentException("Provide either chatId or recipientId");
+        }
+
+        if (hasChat) {
+            Long chatId = request.getChatId();
+            if (!chatMemberRepository.existsByChatIdAndUserId(chatId, sender.getId())) {
+                throw new IllegalArgumentException("You are not a member of this chat");
+            }
+            Chat chat = chatRepository.findById(chatId)
+                    .orElseThrow(() -> new IllegalArgumentException("Chat not found"));
+            if (chat.getType() == ChatType.DIRECT) {
+                checkNotBlocked(sender, chatId);
+            }
+            return chat;
+        }
+
+        Long recipientId = request.getRecipientId();
+        checkPairNotBlocked(sender.getId(), recipientId); // before anything is created
+        Long chatId = chatService.getOrCreateDirectChat(sender, recipientId).getId();
+        return chatRepository.findById(chatId)
+                .orElseThrow(() -> new IllegalArgumentException("Chat not found"));
     }
 
     // get messages for chat:
@@ -97,28 +128,17 @@ public class MessageService {
     // save message:
     @Transactional
     public MessageResponse saveMessage(User sender, SendMessageRequest request) {
-        if (!chatMemberRepository.existsByChatIdAndUserId(request.getChatId(), sender.getId())) {
-            throw new IllegalArgumentException("You are not a member of this chat");
-        }
-
-        Optional<Chat> chat = chatRepository.findById(request.getChatId());
-        if (chat.isEmpty()) {
-            throw new IllegalArgumentException("Chat not found");
-        }
-
-        if (chat.get().getType() == ChatType.DIRECT) {
-            checkNotBlocked(sender, request.getChatId());
-        }
+        Chat chat = resolveChat(sender, request);
 
         Message message = new Message();
-        message.setChat(chat.get());
+        message.setChat(chat);
         message.setSender(sender);
         message.setContent(request.getContent().trim());
         String clientId = request.getClientId();
         message.setClientId(clientId == null || clientId.isBlank() ? null : clientId.trim());
 
         Message response = messageRepository.save(message);
-        List<ChatMember> toRestore = chatMemberRepository.findByChatId(chat.get().getId()).stream()
+        List<ChatMember> toRestore = chatMemberRepository.findByChatId(chat.getId()).stream()
                 .filter(ChatMember::isDeleted)
                 .toList();
         toRestore.forEach(m -> m.setDeleted(false));
