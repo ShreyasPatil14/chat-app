@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Avatar from '../components/Avatar'
 import { useDebounce } from '../hooks/useDebounce'
 import { searchUsers } from '../api/users'
-import { createDirectChat, getMyChats } from '../api/chats'
+import { getMyChats } from '../api/chats'
 import { getErrorMessage } from '../api/auth'
 import type { UserResponse } from '../types/user'
 
@@ -40,22 +40,13 @@ export default function NewChat() {
     if (opening) return
     setOpening(true)
     try {
-      const created = await createDirectChat(u.id)
       const chats = await getMyChats()
-      const chat = chats.find((c) => c.id === created.id) ?? {
-        id: created.id,
-        type: created.type,
-        name: created.name,
-        lastMessage: null,
-        lastMessageSender: null,
-        lastMessageAt: null,
-        otherUserId: u.id,
-        online: false,
-        lastSeen: null,
-        muted: false,
-        unreadCount: 0,
+      const existing = chats.find((c) => c.type === 'DIRECT' && c.otherUserId === u.id)
+      if (existing) {
+        navigate(`/chats/${existing.id}`, { replace: true, state: { chat: existing } })
+      } else {
+        navigate(`/new-chat/${u.id}`, { replace: true, state: { draftUser: u } })
       }
-      navigate(`/chats/${created.id}`, { replace: true, state: { chat } })
     } catch (err) {
       setError(getErrorMessage(err))
       setOpening(false)
