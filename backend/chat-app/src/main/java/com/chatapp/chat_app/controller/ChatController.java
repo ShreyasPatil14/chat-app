@@ -18,11 +18,6 @@ public class ChatController {
 
     private final ChatService chatService;
 
-    @PostMapping("/direct")
-    public ResponseEntity<ChatResponse> createDirectChat(@AuthenticationPrincipal User user, @Valid @RequestBody DirectChatRequest request) {
-        return ResponseEntity.ok(chatService.getOrCreateDirectChat(user, request.getUserId()));
-    }
-
     @PostMapping("/group")
     public ResponseEntity<ChatResponse> createGroupChat(@AuthenticationPrincipal User user, @Valid @RequestBody CreateGroupRequest request) {
         return ResponseEntity.ok(chatService.createGroupChat(user, request));
