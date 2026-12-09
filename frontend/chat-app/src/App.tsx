@@ -61,6 +61,7 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/" element={token ? <ChatList /> : <Navigate to="/login" replace />} />
         <Route path="/chats/:chatId" element={token ? <ChatWindow /> : <Navigate to="/login" replace />} />
+        <Route path="/new-chat/:userId" element={token ? <ChatWindow /> : <Navigate to="/login" replace />} />
         <Route path="/new-chat" element={token ? <NewChat /> : <Navigate to="/login" replace />} />
         <Route path="/new-group" element={token ? <NewGroup /> : <Navigate to="/login" replace />} />
         <Route path="/chats/:chatId/info" element={token ? <GroupInfo /> : <Navigate to="/login" replace />} />
