@@ -9,10 +9,16 @@ import { blockUser, deleteChat, getMembers, getMyChats, setChatMuted, unblockUse
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { getMessages, PAGE_SIZE, deleteMessages } from '../api/messages'
 import { formatChatTime, formatDayLabel, formatMessageTime, getDayKey, formatSystemMessage } from '../utils/chat'
+import type { UserResponse } from '../types/user'
 
 export default function ChatWindow() {
-    const { chatId } = useParams()
-    const stateChat = useLocation().state?.chat as ChatSummary | undefined
+    const { chatId, userId } = useParams()
+    const location = useLocation()
+    const stateChat = location.state?.chat as ChatSummary | undefined
+    const draftUser = location.state?.draftUser as UserResponse | undefined
+    const isDraft = !chatId // draft = chat not created yet, created on first message
+    const currentChatId = chatId ? Number(chatId) : 0
+    const draftUserId = userId ? Number(userId) : undefined
     const [fetchedChat, setFetchedChat] = useState<ChatSummary | undefined>()
     const chat = fetchedChat ?? stateChat
     const navigate = useNavigate()
@@ -25,7 +31,7 @@ export default function ChatWindow() {
     const bottomRef = useRef<HTMLDivElement>(null)
     const lastReadSent = useRef(0)
     const [visible, setVisible] = useState(document.visibilityState === 'visible')
-    const otherUserId = chat?.otherUserId
+    const otherUserId = chat?.otherUserId ?? draftUserId
     const [online, setOnline] = useState(chat?.online ?? false)
     const [lastSeen, setLastSeen] = useState(chat?.lastSeen ?? null)
     const [muted, setMuted] = useState(chat?.muted ?? false)
@@ -96,12 +102,16 @@ export default function ChatWindow() {
             }
             client.publish({
                 destination: '/app/chat.send',
-                body: JSON.stringify({ chatId: Number(chatId), content, clientId }),
+                body: JSON.stringify({
+                    ...(isDraft ? { recipientId: draftUserId } : { chatId: currentChatId }),
+                    content,
+                    clientId,
+                }),
             })
             clearTimeout(sendTimers.current[clientId])
             sendTimers.current[clientId] = setTimeout(() => markFailed(clientId), 10000)
         },
-        [client, chatId, markFailed],
+        [client, isDraft, draftUserId, currentChatId, markFailed],
     )
 
     useEffect(() => {
@@ -124,12 +134,16 @@ export default function ChatWindow() {
         lastReadSent.current = latestId
         client.publish({
             destination: '/app/chat.read',
-            body: JSON.stringify({ chatId: Number(chatId), messageId: latestId }),
+            body: JSON.stringify({ chatId: currentChatId, messageId: latestId }),
         })
     }, [client, connected, visible, messages, chatId])
 
     useEffect(() => {
-        getMessages(Number(chatId))
+        if (isDraft) {
+            setLoading(false)
+            return
+        }
+        getMessages(currentChatId)
             .then((data) => {
                 setMessages([...data].sort((a, b) => a.id - b.id))
                 setHasMore(data.length >= PAGE_SIZE)
@@ -139,16 +153,16 @@ export default function ChatWindow() {
     }, [chatId])
 
     useEffect(() => {
-        if (!connected) return
+        if (!connected || isDraft) return
 
-        getMessages(Number(chatId))
+        getMessages(currentChatId)
             .then((data) => {
                 if (data.length === 0) return
                 const oldest = Math.min(...data.map((m) => m.id))
                 const newest = Math.max(...data.map((m) => m.id))
 
                 setMessages((prev) => {
-                    const current = prev.filter((m) => m.chatId === Number(chatId))
+                    const current = prev.filter((m) => m.chatId === currentChatId)
                     // fewer than a full page means this is every message in the chat,
                     // otherwise keep the older ones loaded by scrolling up
                     const older = data.length < PAGE_SIZE ? [] : current.filter((m) => m.id < oldest)
@@ -164,7 +178,7 @@ export default function ChatWindow() {
         if (loadingOlder || !hasMore || messages.length === 0) return
 
         setLoadingOlder(true)
-        getMessages(Number(chatId), messages[0].id)
+        getMessages(currentChatId, messages[0].id)
             .then((data) => {
                 prevScrollHeight.current = listRef.current?.scrollHeight ?? null
                 setMessages((prev) => {
@@ -178,7 +192,7 @@ export default function ChatWindow() {
             .finally(() => setLoadingOlder(false))
     }
 
-    const visiblePending = pending.filter((p) => p.chatId === Number(chatId))
+    const visiblePending = pending.filter((p) => p.chatId === currentChatId)
 
 
     useLayoutEffect(() => {
@@ -200,7 +214,16 @@ export default function ChatWindow() {
 
         const sub = client.subscribe('/user/queue/messages', (frame) => {
             const msg: Message = JSON.parse(frame.body)
-            if (msg.chatId !== Number(chatId)) return
+            if (isDraft) {
+                // our first message was saved, so the chat exists now: open it
+                if (msg.clientId && sendTimers.current[msg.clientId]) {
+                    settlePending(msg.clientId)
+                    setLoading(true)
+                    navigate(`/chats/${msg.chatId}`, { replace: true })
+                }
+                return
+            }
+            if (msg.chatId !== currentChatId) return
             if (msg.type === 'SYSTEM') {
                 const data = JSON.parse(msg.content)
                 if (data.event === 'MEMBER_REMOVED' && data.targetId === user?.userId) {
@@ -236,7 +259,7 @@ export default function ChatWindow() {
         const timers = typingTimers.current
         const sub = client.subscribe('/user/queue/typing', (frame) => {
             const t: { chatId: number; userId: number; username: string } = JSON.parse(frame.body)
-            if (t.chatId !== Number(chatId)) return
+            if (t.chatId !== currentChatId) return
             setTypingUsers((prev) => ({ ...prev, [t.userId]: t.username }))
             clearTimeout(timers[t.userId])
             timers[t.userId] = setTimeout(() => removeTyping(t.userId), 3000)
@@ -255,7 +278,7 @@ export default function ChatWindow() {
 
         const sub = client.subscribe('/user/queue/message-deleted', (frame) => {
             const e: { chatId: number; messageIds: number[] } = JSON.parse(frame.body)
-            if (e.chatId !== Number(chatId)) return
+            if (e.chatId !== currentChatId) return
             removeMessages(e.messageIds)
         })
 
@@ -278,15 +301,16 @@ export default function ChatWindow() {
 
     useEffect(() => {
         if (chat?.type !== 'GROUP') return
-        getMembers(Number(chatId))
+        getMembers(currentChatId)
             .then((data) => setMemberCount(data.length))
             .catch(() => { })
     }, [chatId, chat?.type, groupVersion])
 
     useEffect(() => {
+        if (isDraft) return
         getMyChats()
             .then((list) => {
-                const found = list.find((c) => c.id === Number(chatId))
+                const found = list.find((c) => c.id === currentChatId)
                 if (!found) {
                     navigate('/', { replace: true })
                     return
@@ -303,11 +327,11 @@ export default function ChatWindow() {
     const handleTextChange = (value: string) => {
         setText(value)
         const now = Date.now()
-        if (value.trim() && client && connected && now - lastTypingSent.current > 2000) {
+        if (!isDraft && value.trim() && client && connected && now - lastTypingSent.current > 2000) {
             lastTypingSent.current = now
             client.publish({
                 destination: '/app/chat.typing',
-                body: JSON.stringify({ chatId: Number(chatId) }),
+                body: JSON.stringify({ chatId: currentChatId }),
             })
         }
     }
@@ -320,7 +344,7 @@ export default function ChatWindow() {
         const clientId = crypto.randomUUID()
         setPending((prev) => [
             ...prev,
-            { clientId, chatId: Number(chatId), content, createdAt: new Date().toISOString(), status: 'sending' },
+            { clientId, chatId: currentChatId, content, createdAt: new Date().toISOString(), status: 'sending' },
         ])
         publishMessage(clientId, content)
         setText('')
@@ -343,7 +367,7 @@ export default function ChatWindow() {
 
         setDeleting(true)
         try {
-            await deleteChat(Number(chatId))
+            await deleteChat(currentChatId)
             navigate('/', { replace: true })
         } catch (err) {
             setError(getErrorMessage(err))
@@ -356,7 +380,7 @@ export default function ChatWindow() {
         const next = !muted
         setMuted(next)
         try {
-            await setChatMuted(Number(chatId), next)
+            await setChatMuted(currentChatId, next)
         } catch (err) {
             setMuted(!next)
             setError(getErrorMessage(err))
@@ -439,7 +463,7 @@ export default function ChatWindow() {
 
         setDeletingMessages(true)
         try {
-            await deleteMessages(Number(chatId), selected)
+            await deleteMessages(currentChatId, selected)
             removeMessages(selected)
         } catch (err) {
             setError(getErrorMessage(err))
@@ -448,7 +472,7 @@ export default function ChatWindow() {
         }
     }
 
-    const name = chat?.name ?? 'Chat'
+    const name = chat?.name ?? draftUser?.username ?? 'Chat'
     const isGroup = chat?.type === 'GROUP'
 
     let status = ''
