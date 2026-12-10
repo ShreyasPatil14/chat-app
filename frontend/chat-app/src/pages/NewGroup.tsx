@@ -1,6 +1,7 @@
 import { useEffect, useState, type SyntheticEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Avatar from '../components/Avatar'
+import UnblockButton from '../components/UnblockButton'
 import { useDebounce } from '../hooks/useDebounce'
 import { searchUsers } from '../api/users'
 import { createGroupChat } from '../api/chats'
@@ -41,6 +42,9 @@ export default function NewGroup() {
   }, [debounced])
 
   const isSelected = (id: number) => selected.some((s) => s.id === id)
+
+  const markUnblocked = (id: number) =>
+    setResults((prev) => prev.map((r) => (r.id === id ? { ...r, blockedByMe: false } : r)))
 
   const toggle = (u: UserResponse) =>
     setSelected((prev) => (isSelected(u.id) ? prev.filter((s) => s.id !== u.id) : [...prev, u]))
@@ -184,7 +188,7 @@ export default function NewGroup() {
           results.map((u) => (
             <label
               key={u.id}
-              className={`flex items-center gap-3 px-4 py-3 ${u.blockedByMe ? 'opacity-50' : 'hover:bg-gray-100 cursor-pointer'
+              className={`flex items-center gap-3 px-4 py-3 ${u.blockedByMe ? '' : 'hover:bg-gray-100 cursor-pointer'
                 }`}
             >
               <input
@@ -194,9 +198,11 @@ export default function NewGroup() {
                 disabled={u.blockedByMe}
                 className="w-4 h-4"
               />
-              <Avatar name={u.username} />
-              <span className="flex-1 font-medium">{u.username}</span>
-              {u.blockedByMe && <span className="text-sm text-gray-500">Blocked, unblock to add</span>}
+              <div className={`flex flex-1 items-center gap-3 min-w-0 ${u.blockedByMe ? 'opacity-50' : ''}`}>
+                <Avatar name={u.username} />
+                <span className="flex-1 font-medium truncate">{u.username}</span>
+              </div>
+              {u.blockedByMe && <UnblockButton userId={u.id} onDone={() => markUnblocked(u.id)} />}
             </label>
           ))}
       </div>
