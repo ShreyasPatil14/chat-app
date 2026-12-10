@@ -5,14 +5,14 @@ import { useDebounce } from '../hooks/useDebounce'
 import { searchUsers } from '../api/users'
 import { addMember, getMembers } from '../api/chats'
 import { getErrorMessage } from '../api/auth'
-import type { UserResponse } from '../types/user'
+import type { UserSearchResult } from '../types/user'
 
 export default function AddMember() {
   const { chatId } = useParams()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const debounced = useDebounce(query.trim())
-  const [results, setResults] = useState<UserResponse[]>([])
+  const [results, setResults] = useState<UserSearchResult[]>([])
   const [searched, setSearched] = useState('')
   const [memberIds, setMemberIds] = useState<number[]>([])
   const [error, setError] = useState('')
@@ -44,7 +44,7 @@ export default function AddMember() {
     }
   }, [debounced])
 
-  const handleAdd = async (u: UserResponse) => {
+  const handleAdd = async (u: UserSearchResult) => {
     if (adding) return
     setAdding(true)
     setError('')
@@ -96,12 +96,15 @@ export default function AddMember() {
               <button
                 key={u.id}
                 onClick={() => handleAdd(u)}
-                disabled={inGroup || adding}
+                disabled={inGroup || u.blockedByMe || adding}
                 className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-100 cursor-pointer disabled:opacity-50 disabled:cursor-default"
               >
                 <Avatar name={u.username} />
                 <span className="flex-1 font-medium">{u.username}</span>
                 {inGroup && <span className="text-sm text-gray-500">In group</span>}
+                {!inGroup && u.blockedByMe && (
+                  <span className="text-sm text-gray-500">Blocked, unblock to add</span>
+                )}
               </button>
             )
           })}
