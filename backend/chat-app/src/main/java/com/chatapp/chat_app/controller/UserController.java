@@ -1,6 +1,7 @@
 package com.chatapp.chat_app.controller;
 
 import com.chatapp.chat_app.dto.UserResponse;
+import com.chatapp.chat_app.dto.UserSearchResponse;
 import com.chatapp.chat_app.model.User;
 import com.chatapp.chat_app.service.BlockService;
 import com.chatapp.chat_app.service.UserService;
@@ -24,7 +25,7 @@ public class UserController {
     }
 
     @GetMapping("/search")
-    public ResponseEntity<List<UserResponse>> searchUsers(@AuthenticationPrincipal User user,
+    public ResponseEntity<List<UserSearchResponse>> searchUsers(@AuthenticationPrincipal User user,
                                                           @RequestParam String username) {
         return ResponseEntity.ok(userService.searchUsers(user, username));
     }
