@@ -6,7 +6,7 @@ import com.chatapp.chat_app.repository.*;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
+import org.springframework.dao.DataIntegrityViolationException;
 import java.time.Instant;
 import java.util.*;
 
@@ -45,7 +45,13 @@ public class ChatService {
         Chat newChat = new Chat();
         newChat.setType(ChatType.DIRECT);
         newChat.setCreatedBy(currentUser);
-        chatRepository.save(newChat);
+        newChat.setDirectKey(Chat.directKeyFor(currentUser.getId(), otherUserId));
+        try {
+            chatRepository.save(newChat);
+        } catch (DataIntegrityViolationException e) {
+            // the other person's first message created this chat at the same moment
+            throw new IllegalArgumentException("Please try again");
+        }
 
         ChatMember member1 = new ChatMember();
         member1.setUser(currentUser);
