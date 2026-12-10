@@ -20,6 +20,7 @@ public class ChatService {
     private final PresenceService presenceService;
     private final BlockRepository blockRepository;
     private final SystemMessageService systemMessageService;
+    private final BlockService blockService;
 
     // create or get direct chat:
     @Transactional
@@ -82,6 +83,8 @@ public class ChatService {
         if (users.size() != ids.size()) {
             throw new IllegalArgumentException("One or more users not found!");
         }
+
+        users.forEach(u -> blockService.assertCanAdd(currentUser, u));
 
         // new chat:
         Chat newChat = new Chat();
@@ -220,6 +223,7 @@ public class ChatService {
         }
 
         User newMember = userRepository.findById(userId).orElseThrow(() -> new IllegalArgumentException("User not found"));
+        blockService.assertCanAdd(currentUser, newMember);
         ChatMember memberToAdd = new ChatMember();
         memberToAdd.setChat(chat);
         memberToAdd.setUser(newMember);
