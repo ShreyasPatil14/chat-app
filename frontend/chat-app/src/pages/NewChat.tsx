@@ -5,13 +5,13 @@ import { useDebounce } from '../hooks/useDebounce'
 import { searchUsers } from '../api/users'
 import { getMyChats } from '../api/chats'
 import { getErrorMessage } from '../api/auth'
-import type { UserResponse } from '../types/user'
+import type { UserSearchResult } from '../types/user'
 
 export default function NewChat() {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const debounced = useDebounce(query.trim())
-  const [results, setResults] = useState<UserResponse[]>([])
+  const [results, setResults] = useState<UserSearchResult[]>([])
   const [searched, setSearched] = useState('')
   const [error, setError] = useState('')
   const [opening, setOpening] = useState(false)
@@ -36,7 +36,7 @@ export default function NewChat() {
     }
   }, [debounced])
 
-  const openChat = async (u: UserResponse) => {
+  const openChat = async (u: UserSearchResult) => {
     if (opening) return
     setOpening(true)
     try {
