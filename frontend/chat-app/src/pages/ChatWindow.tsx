@@ -9,13 +9,13 @@ import { blockUser, deleteChat, getMembers, getMyChats, setChatMuted, unblockUse
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { getMessages, PAGE_SIZE, deleteMessages } from '../api/messages'
 import { formatChatTime, formatDayLabel, formatMessageTime, getDayKey, formatSystemMessage } from '../utils/chat'
-import type { UserResponse } from '../types/user'
+import type { UserSearchResult } from '../types/user'
 
 export default function ChatWindow() {
     const { chatId, userId } = useParams()
     const location = useLocation()
     const stateChat = location.state?.chat as ChatSummary | undefined
-    const draftUser = location.state?.draftUser as UserResponse | undefined
+    const draftUser = location.state?.draftUser as UserSearchResult | undefined
     const isDraft = !chatId // draft = chat not created yet, created on first message
     const currentChatId = chatId ? Number(chatId) : 0
     const draftUserId = userId ? Number(userId) : undefined
@@ -35,7 +35,7 @@ export default function ChatWindow() {
     const [online, setOnline] = useState(chat?.online ?? false)
     const [lastSeen, setLastSeen] = useState(chat?.lastSeen ?? null)
     const [muted, setMuted] = useState(chat?.muted ?? false)
-    const [blockedByMe, setBlockedByMe] = useState(chat?.blockedByMe ?? false)
+    const [blockedByMe, setBlockedByMe] = useState(chat?.blockedByMe ?? draftUser?.blockedByMe ?? false)
     const [sendErrors, setSendErrors] = useState<Record<string, string>>({})
     const [memberCount, setMemberCount] = useState<number | null>(null)
     const listRef = useRef<HTMLDivElement>(null)
