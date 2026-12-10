@@ -6,6 +6,7 @@ import { searchUsers } from '../api/users'
 import { addMember, getMembers } from '../api/chats'
 import { getErrorMessage } from '../api/auth'
 import type { UserSearchResult } from '../types/user'
+import UnblockButton from '../components/UnblockButton'
 
 export default function AddMember() {
   const { chatId } = useParams()
@@ -43,6 +44,9 @@ export default function AddMember() {
       cancelled = true
     }
   }, [debounced])
+
+  const markUnblocked = (id: number) =>
+    setResults((prev) => prev.map((r) => (r.id === id ? { ...r, blockedByMe: false } : r)))
 
   const handleAdd = async (u: UserSearchResult) => {
     if (adding) return
@@ -93,19 +97,20 @@ export default function AddMember() {
           results.map((u) => {
             const inGroup = memberIds.includes(u.id)
             return (
-              <button
-                key={u.id}
-                onClick={() => handleAdd(u)}
-                disabled={inGroup || u.blockedByMe || adding}
-                className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-100 cursor-pointer disabled:opacity-50 disabled:cursor-default"
-              >
-                <Avatar name={u.username} />
-                <span className="flex-1 font-medium">{u.username}</span>
-                {inGroup && <span className="text-sm text-gray-500">In group</span>}
+              <div key={u.id} className="flex items-center pr-4 hover:bg-gray-100">
+                <button
+                  onClick={() => handleAdd(u)}
+                  disabled={inGroup || u.blockedByMe || adding}
+                  className="flex-1 min-w-0 flex items-center gap-3 px-4 py-3 text-left cursor-pointer disabled:opacity-50 disabled:cursor-default"
+                >
+                  <Avatar name={u.username} />
+                  <span className="flex-1 font-medium truncate">{u.username}</span>
+                  {inGroup && <span className="text-sm text-gray-500">In group</span>}
+                </button>
                 {!inGroup && u.blockedByMe && (
-                  <span className="text-sm text-gray-500">Blocked, unblock to add</span>
+                  <UnblockButton userId={u.id} onDone={() => markUnblocked(u.id)} />
                 )}
-              </button>
+              </div>
             )
           })}
       </div>
