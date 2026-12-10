@@ -10,6 +10,8 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Set;
+
 @Service
 @RequiredArgsConstructor
 public class BlockService {
@@ -17,6 +19,32 @@ public class BlockService {
     private final UserRepository userRepository;
     private final PresenceService presenceService;
     private final SimpMessagingTemplate messagingTemplate;
+
+    public enum Status {NONE, BLOCKED_BY_ME, BLOCKED_ME}
+
+    // the one place that decides who blocked whom
+    @Transactional(readOnly = true)
+    public Status statusBetween(Long myId, Long otherId) {
+        if (blockRepository.existsByBlockerIdAndBlockedId(myId, otherId)) return Status.BLOCKED_BY_ME;
+        if (blockRepository.existsByBlockerIdAndBlockedId(otherId, myId)) return Status.BLOCKED_ME;
+        return Status.NONE;
+    }
+
+    @Transactional(readOnly = true)
+    public void assertCanAdd(User adder, User target) {
+        Status status = statusBetween(adder.getId(), target.getId());
+        if (status == Status.BLOCKED_BY_ME) {
+            throw new IllegalArgumentException("Unblock " + target.getUsername() + " to add them");
+        }
+        if (status == Status.BLOCKED_ME) {
+            throw new IllegalArgumentException(target.getUsername() + " could not be added");
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public Set<Long> findBlockedByMeIds(Long myId) {
+        return blockRepository.findBlockedIdsByBlocker(myId);
+    }
 
     @Transactional
     public void block(User currentUser, Long userId) {
