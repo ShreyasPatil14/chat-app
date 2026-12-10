@@ -4,7 +4,6 @@ import com.chatapp.chat_app.dto.MessageResponse;
 import com.chatapp.chat_app.dto.ReceiptRequest;
 import com.chatapp.chat_app.dto.SendMessageRequest;
 import com.chatapp.chat_app.model.*;
-import com.chatapp.chat_app.repository.BlockRepository;
 import com.chatapp.chat_app.repository.ChatMemberRepository;
 import com.chatapp.chat_app.repository.ChatRepository;
 import com.chatapp.chat_app.repository.MessageRepository;
@@ -30,15 +29,16 @@ public class MessageService {
     private final MessageRepository messageRepository;
     private final ChatMemberRepository chatMemberRepository;
     private final ChatRepository chatRepository;
-    private final BlockRepository blockRepository;
+    private final BlockService blockService;
     private final SimpMessagingTemplate messagingTemplate;
     private final ChatService chatService;
 
     private void checkPairNotBlocked(Long senderId, Long otherId) {
-        if (blockRepository.existsByBlockerIdAndBlockedId(senderId, otherId)) {
+        BlockService.Status status = blockService.statusBetween(senderId, otherId);
+        if (status == BlockService.Status.BLOCKED_BY_ME) {
             throw new IllegalArgumentException("Unblock this user to send messages");
         }
-        if (blockRepository.existsByBlockerIdAndBlockedId(otherId, senderId)) {
+        if (status == BlockService.Status.BLOCKED_ME) {
             throw new IllegalArgumentException("Message could not be sent");
         }
     }
