@@ -6,14 +6,14 @@ import { searchUsers } from '../api/users'
 import { createGroupChat } from '../api/chats'
 import { getErrorMessage } from '../api/auth'
 import type { ChatSummary } from '../types/chat'
-import type { UserResponse } from '../types/user'
+import type { UserResponse, UserSearchResult } from '../types/user'
 
 export default function NewGroup() {
   const navigate = useNavigate()
   const [step, setStep] = useState<'members' | 'name'>('members')
   const [query, setQuery] = useState('')
   const debounced = useDebounce(query.trim())
-  const [results, setResults] = useState<UserResponse[]>([])
+  const [results, setResults] = useState<UserSearchResult[]>([])
   const [searched, setSearched] = useState('')
   const [selected, setSelected] = useState<UserResponse[]>([])
   const [groupName, setGroupName] = useState('')
@@ -184,16 +184,19 @@ export default function NewGroup() {
           results.map((u) => (
             <label
               key={u.id}
-              className="flex items-center gap-3 px-4 py-3 hover:bg-gray-100 cursor-pointer"
+              className={`flex items-center gap-3 px-4 py-3 ${u.blockedByMe ? 'opacity-50' : 'hover:bg-gray-100 cursor-pointer'
+                }`}
             >
               <input
                 type="checkbox"
                 checked={isSelected(u.id)}
                 onChange={() => toggle(u)}
+                disabled={u.blockedByMe}
                 className="w-4 h-4"
               />
               <Avatar name={u.username} />
-              <span className="font-medium">{u.username}</span>
+              <span className="flex-1 font-medium">{u.username}</span>
+              {u.blockedByMe && <span className="text-sm text-gray-500">Blocked, unblock to add</span>}
             </label>
           ))}
       </div>
