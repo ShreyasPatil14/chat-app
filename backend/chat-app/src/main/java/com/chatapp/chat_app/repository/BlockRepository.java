@@ -20,4 +20,7 @@ public interface BlockRepository extends JpaRepository<Block, Long> {
             where b.blocker.id = :userId or b.blocked.id = :userId
             """)
     Set<Long> findHiddenUserIds(@Param("userId") Long userId);
+
+    @Query("select b.blocked.id from Block b where b.blocker.id = :blockerId")
+    Set<Long> findBlockedIdsByBlocker(@Param("blockerId") Long blockerId);
 }
