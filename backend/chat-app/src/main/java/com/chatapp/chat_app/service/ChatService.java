@@ -122,12 +122,12 @@ public class ChatService {
     // get members of a chat:
     @Transactional(readOnly = true)
     public List<ChatMemberResponse> getMembers(User currentUser, Long chatId) {
-        if (!chatMemberRepository.existsByChatIdAndUserId(chatId, currentUser.getId())) {
+        if (!chatMemberRepository.existsByChatIdAndUserIdAndActiveTrue(chatId, currentUser.getId())) {
             throw new IllegalArgumentException("You are not a member of this chat");
         }
 
         Set<Long> hidden = blockRepository.findHiddenUserIds(currentUser.getId());
-        return chatMemberRepository.findByChatId(chatId).stream()
+        return chatMemberRepository.findByChatIdAndActiveTrue(chatId).stream()
                 .map(m -> {
                     User u = m.getUser();
                     boolean isHidden = hidden.contains(u.getId());
@@ -344,6 +344,7 @@ public class ChatService {
     @Transactional
     public ChatDetailsResponse updateGroup(User currentUser, Long chatId, UpdateGroupRequest request) {
         ChatMember member = chatMemberRepository.findByChatIdAndUserId(chatId, currentUser.getId())
+                .filter(ChatMember::isActive)
                 .orElseThrow(() -> new IllegalArgumentException("You are not a member of this chat"));
         Chat chat = member.getChat();
 
@@ -373,6 +374,7 @@ public class ChatService {
     @Transactional
     public void updateRole(User currentUser, Long chatId, Long userId, MemberRole role) {
         ChatMember caller = chatMemberRepository.findByChatIdAndUserId(chatId, currentUser.getId())
+                .filter(ChatMember::isActive)
                 .orElseThrow(() -> new IllegalArgumentException("You are not a member of this chat"));
 
         if (caller.getChat().getType() != ChatType.GROUP) {
@@ -383,6 +385,7 @@ public class ChatService {
         }
 
         ChatMember target = chatMemberRepository.findByChatIdAndUserId(chatId, userId)
+                .filter(ChatMember::isActive)
                 .orElseThrow(() -> new IllegalArgumentException("User is not a member of this chat"));
 
         if (target.getRole() == role) {
@@ -390,7 +393,7 @@ public class ChatService {
         }
 
         if (role == MemberRole.MEMBER) {
-            long admins = chatMemberRepository.findByChatId(chatId).stream()
+            long admins = chatMemberRepository.findByChatIdAndActiveTrue(chatId).stream()
                     .filter(m -> m.getRole() == MemberRole.ADMIN)
                     .count();
             if (admins <= 1) {
