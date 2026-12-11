@@ -78,6 +78,7 @@ export default function NewGroup() {
         blockedByMe: false,
         unreadCount: 0,
         lastMessageType: null,
+        active: true,
       }
       navigate(`/chats/${created.id}`, { replace: true, state: { chat } })
     } catch (err) {
