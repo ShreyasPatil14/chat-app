@@ -161,6 +161,7 @@ public class MessageService {
         }
 
         ChatMember m = member.get();
+        if (!m.isActive()) return; // inactive members' receipts are ignored
         if (m.getLastDeliveredMessageId() == null || m.getLastDeliveredMessageId() < request.getMessageId()) {
             m.setLastDeliveredMessageId(request.getMessageId());
         }
@@ -189,7 +190,7 @@ public class MessageService {
     // delete own text messages for everyone:
     @Transactional
     public void deleteMessages(User user, Long chatId, List<Long> messageIds) {
-        if (!chatMemberRepository.existsByChatIdAndUserId(chatId, user.getId())) {
+        if (!chatMemberRepository.existsByChatIdAndUserIdAndActiveTrue(chatId, user.getId())) {
             throw new IllegalArgumentException("You are not a member of this chat");
         }
 
@@ -211,7 +212,7 @@ public class MessageService {
         if (messages.isEmpty()) return;
 
         List<Long> deletedIds = messages.stream().map(Message::getId).toList();
-        List<Long> receivers = chatMemberRepository.findByChatId(chatId).stream()
+        List<Long> receivers = chatMemberRepository.findByChatIdAndActiveTrue(chatId).stream()
                 .map(m -> m.getUser().getId())
                 .toList();
 
