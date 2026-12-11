@@ -28,6 +28,8 @@ public interface ChatMemberRepository extends JpaRepository<ChatMember, Long> {
     List<ChatMember> findByChatIdAndActiveTrue(Long chatId);
     boolean existsByChatIdAndUserIdAndActiveTrue(Long chatId, Long userId);
 
+    boolean existsByChatId(Long chatId);
+
     @Query("""
                 SELECT DISTINCT cm2.user.id FROM ChatMember cm1
                 JOIN ChatMember cm2 ON cm1.chat = cm2.chat
