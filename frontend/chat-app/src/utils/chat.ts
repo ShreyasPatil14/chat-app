@@ -106,6 +106,8 @@ export function formatSystemMessage(
   const target = data.targetName === myUsername ? "you" : data.targetName;
 
   switch (data.event) {
+    case "GROUP_CREATED":
+      return `${actor} created this group`;
     case "NAME_CHANGED":
       return `${actor} changed the group name to "${data.name}"`;
     case "DESCRIPTION_CHANGED":
