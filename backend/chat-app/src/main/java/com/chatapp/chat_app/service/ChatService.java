@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.dao.DataIntegrityViolationException;
+
 import java.time.Instant;
 import java.util.*;
 
@@ -211,29 +212,36 @@ public class ChatService {
             throw new IllegalArgumentException("Members can only be added to group chats");
         }
 
-        Optional<ChatMember> member = chatMemberRepository.findByChatIdAndUserId(chatId, currentUser.getId());
+        Optional<ChatMember> member = chatMemberRepository.findByChatIdAndUserId(chatId, currentUser.getId())
+                .filter(ChatMember::isActive);
         if (member.isEmpty()) {
             throw new IllegalArgumentException("You are not a member of this chat");
         } else if (!member.get().getRole().equals(MemberRole.ADMIN)) {
             throw new IllegalArgumentException("Only admins can add members");
         }
 
-        if (chatMemberRepository.existsByChatIdAndUserId(chatId, userId)) {
+        Optional<ChatMember> existing = chatMemberRepository.findByChatIdAndUserId(chatId, userId);
+        if (existing.isPresent() && existing.get().isActive()) {
             throw new IllegalArgumentException("User is already a member");
         }
 
         User newMember = userRepository.findById(userId).orElseThrow(() -> new IllegalArgumentException("User not found"));
         blockService.assertCanAdd(currentUser, newMember);
-        ChatMember memberToAdd = new ChatMember();
-        memberToAdd.setChat(chat);
-        memberToAdd.setUser(newMember);
+        ChatMember memberToAdd = existing.orElseGet(() -> {
+            ChatMember m = new ChatMember();
+            m.setChat(chat);
+            m.setUser(newMember);
+            return m;
+        });
         memberToAdd.setRole(MemberRole.MEMBER);
+        memberToAdd.setActive(true);
+        memberToAdd.setLastVisibleMessageId(null);
         chatMemberRepository.save(memberToAdd);
 
         systemMessageService.sendForTarget(chat, currentUser, "MEMBER_ADDED", newMember);
     }
 
-    // remove member:
+    // remove a member, or leave: the row stays but becomes inactive
     @Transactional
     public void removeMember(User currentUser, Long chatId, Long userId) {
         Chat chat = chatRepository.findById(chatId).orElseThrow(() -> new IllegalArgumentException("Chat not found"));
@@ -241,12 +249,14 @@ public class ChatService {
             throw new IllegalArgumentException("Members can only be removed from group chats");
         }
 
-        Optional<ChatMember> caller = chatMemberRepository.findByChatIdAndUserId(chatId, currentUser.getId());
+        Optional<ChatMember> caller = chatMemberRepository.findByChatIdAndUserId(chatId, currentUser.getId())
+                .filter(ChatMember::isActive);
         if (caller.isEmpty()) {
             throw new IllegalArgumentException("You are not a member of this chat");
         }
 
-        Optional<ChatMember> target = chatMemberRepository.findByChatIdAndUserId(chatId, userId);
+        Optional<ChatMember> target = chatMemberRepository.findByChatIdAndUserId(chatId, userId)
+                .filter(ChatMember::isActive);
         if (target.isEmpty()) {
             throw new IllegalArgumentException("User is not a member of this chat");
         }
@@ -257,7 +267,7 @@ public class ChatService {
 
         User promoted = null;
         if (target.get().getRole() == MemberRole.ADMIN) {
-            List<ChatMember> others = chatMemberRepository.findByChatId(chatId).stream()
+            List<ChatMember> others = chatMemberRepository.findByChatIdAndActiveTrue(chatId).stream()
                     .filter(m -> !m.getId().equals(target.get().getId()))
                     .toList();
 
@@ -275,13 +285,19 @@ public class ChatService {
         }
 
         User removed = target.get().getUser();
-        chatMemberRepository.delete(target.get());
 
-        if (currentUser.getId().equals(userId)) {
-            systemMessageService.send(chat, currentUser, "MEMBER_LEFT");
-        } else {
-            systemMessageService.sendForTarget(chat, currentUser, "MEMBER_REMOVED", removed);
-        }
+        // save the removal line first, while the person is still active, so they receive it
+        MessageResponse line = currentUser.getId().equals(userId)
+                ? systemMessageService.send(chat, currentUser, "MEMBER_LEFT")
+                : systemMessageService.sendForTarget(chat, currentUser, "MEMBER_REMOVED", removed);
+
+        // then make them inactive: the removal line is the last message they can see
+        ChatMember member = target.get();
+        member.setActive(false);
+        member.setLastVisibleMessageId(line.getId());
+        member.setRole(MemberRole.MEMBER); // an inactive row never counts as an admin
+        chatMemberRepository.save(member);
+
         if (promoted != null) {
             systemMessageService.sendAutoPromoted(chat, currentUser, promoted);
         }
