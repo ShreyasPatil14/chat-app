@@ -88,12 +88,9 @@ public class MessageService {
         int size = Math.max(1, Math.min(limit, 50));
         Pageable pageable = PageRequest.of(0, size);
 
-        List<Message> messages;
-        if (before == null) {
-            messages = messageRepository.findByChatIdAndIdGreaterThanOrderByIdDesc(chatId, cleared, pageable);
-        } else {
-            messages = messageRepository.findByChatIdAndIdGreaterThanAndIdLessThanOrderByIdDesc(chatId, cleared, before, pageable);
-        }
+        long top = before == null ? member.visibleBeforeId() : Math.min(before, member.visibleBeforeId());
+        List<Message> messages = messageRepository
+                .findByChatIdAndIdGreaterThanAndIdLessThanOrderByIdDesc(chatId, member.visibleAfterId(), top, pageable);
 
         return messages.stream()
                 .map(MessageResponse::from)
@@ -115,7 +112,8 @@ public class MessageService {
             Long afterId = Math.max(delivered, membership.getClearedUpToMessageId());
 
             List<Message> missed = messageRepository
-                    .findByChatIdAndIdGreaterThanOrderByIdAsc(chatId, afterId, PageRequest.of(0, 200));
+                    .findByChatIdAndIdGreaterThanAndIdLessThanOrderByIdAsc(
+                            chatId, afterId, membership.visibleBeforeId(), PageRequest.of(0, 200));
 
             for (Message m : missed) {
                 result.add(MessageResponse.from(m));
