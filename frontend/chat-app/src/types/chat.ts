@@ -1,45 +1,46 @@
-import type { MessageType } from './message'
+import type { MessageType } from "./message";
 
-export type ChatType = 'DIRECT' | 'GROUP'
+export type ChatType = "DIRECT" | "GROUP";
 
 export interface ChatResponse {
-  id: number
-  type: ChatType
-  name: string
+  id: number;
+  type: ChatType;
+  name: string;
 }
 
 export interface ChatSummary {
-  id: number
-  type: ChatType
-  name: string
-  lastMessage: string | null
-  lastMessageAt: string | null
-  lastMessageSender: string | null
-  otherUserId: number | null
-  online: boolean
-  lastSeen: string | null
-  unreadCount: number
-  muted: boolean
-  blockedByMe: boolean
-  lastMessageType: MessageType | null
+  id: number;
+  type: ChatType;
+  name: string;
+  lastMessage: string | null;
+  lastMessageAt: string | null;
+  lastMessageSender: string | null;
+  otherUserId: number | null;
+  online: boolean;
+  lastSeen: string | null;
+  unreadCount: number;
+  muted: boolean;
+  blockedByMe: boolean;
+  lastMessageType: MessageType | null;
+  active: boolean;
 }
 
 export interface PresenceUpdate {
-  userId: number
-  online: boolean
-  lastSeen: string | null
+  userId: number;
+  online: boolean;
+  lastSeen: string | null;
 }
 
 export interface ChatMember {
-  id: number
-  username: string
-  role: string
-  online: boolean
-  lastSeen: string | null
+  id: number;
+  username: string;
+  role: string;
+  online: boolean;
+  lastSeen: string | null;
 }
 
 export interface ChatDetails {
-  id: number
-  name: string
-  description: string | null
+  id: number;
+  name: string;
+  description: string | null;
 }
