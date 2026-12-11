@@ -58,8 +58,9 @@ public class ChatMember {
         return clearedUpToMessageId;
     }
 
-    public long visibleUpToId() {
-        return (active || lastVisibleMessageId == null) ? Long.MAX_VALUE : lastVisibleMessageId;
+    // exclusive upper bound: only messages with an id below this are visible
+    public long visibleBeforeId() {
+        return (active || lastVisibleMessageId == null) ? Long.MAX_VALUE : lastVisibleMessageId + 1;
     }
 
     @PrePersist
