@@ -48,6 +48,20 @@ public class ChatMember {
     @Column(nullable = false)
     private boolean muted = false;
 
+    @Column(nullable = false)
+    private boolean active = true;
+
+    // set when the member is removed or leaves: the last message they can still see
+    private Long lastVisibleMessageId;
+
+    public long visibleAfterId() {
+        return clearedUpToMessageId;
+    }
+
+    public long visibleUpToId() {
+        return (active || lastVisibleMessageId == null) ? Long.MAX_VALUE : lastVisibleMessageId;
+    }
+
     @PrePersist
     private void onCreate(){
         this.joinedAt = LocalDateTime.now();
