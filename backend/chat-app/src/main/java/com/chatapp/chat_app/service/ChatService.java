@@ -186,14 +186,15 @@ public class ChatService {
             Long cleared = membership.getClearedUpToMessageId();
 
             Optional<Message> last = messageRepository
-                    .findFirstByChatIdAndIdGreaterThanOrderByIdDesc(chat.getId(), cleared);
+                    .findFirstByChatIdAndIdGreaterThanAndIdLessThanOrderByIdDesc(
+                            chat.getId(), membership.visibleAfterId(), membership.visibleBeforeId());
             String lastMessage = last.map(Message::getContent).orElse(null);
             Instant lastMessageAt = last.map(Message::getCreatedAt).orElse(null);
             String lastMessageSender = last.map(m -> m.getSender().getUsername()).orElse(null);
             MessageType lastMessageType = last.map(Message::getType).orElse(null);
 
             long lastRead = membership.getLastReadMessageId() != null ? membership.getLastReadMessageId() : 0L;
-            long unreadCount = messageRepository.countByChatIdAndIdGreaterThanAndSenderIdNotAndType(
+            long unreadCount = !membership.isActive() ? 0 : messageRepository.countByChatIdAndIdGreaterThanAndSenderIdNotAndType(
                     chat.getId(), Math.max(lastRead, cleared), currentUser.getId(), MessageType.TEXT);
 
             result.add(new ChatSummaryResponse(
