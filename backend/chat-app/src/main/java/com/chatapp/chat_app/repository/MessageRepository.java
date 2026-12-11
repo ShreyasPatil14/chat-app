@@ -8,6 +8,10 @@ import org.springframework.data.domain.Pageable;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
 public interface MessageRepository extends JpaRepository<Message, Long> {
     Optional<Message> findFirstByChatIdOrderByIdDesc(Long chatId);
 
@@ -32,4 +36,8 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     Optional<Message> findBySenderIdAndClientId(Long senderId, String clientId);
 
     long countByChatIdAndIdGreaterThanAndSenderIdNotAndType(Long chatId, Long id, Long senderId, MessageType type);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from Message m where m.chat.id = :chatId")
+    void deleteAllByChatId(@Param("chatId") Long chatId);
 }
