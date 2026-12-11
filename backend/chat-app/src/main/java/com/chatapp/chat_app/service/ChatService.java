@@ -199,7 +199,7 @@ public class ChatService {
                     chat.getId(), Math.max(lastRead, cleared), currentUser.getId(), MessageType.TEXT);
 
             result.add(new ChatSummaryResponse(
-                    chat.getId(), chat.getType(), name, otherUserId, online, lastSeen, lastMessage, lastMessageSender, lastMessageAt, unreadCount, membership.isMuted(), blockedByMe, lastMessageType));
+                    chat.getId(), chat.getType(), name, otherUserId, online, lastSeen, lastMessage, lastMessageSender, lastMessageAt, unreadCount, membership.isMuted(), blockedByMe, lastMessageType, membership.isActive()));
         }
 
         return result;
