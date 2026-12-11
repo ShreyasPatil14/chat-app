@@ -305,7 +305,7 @@ public class ChatService {
         }
     }
 
-    // delete a direct chat for the current user only:
+    // delete a chat for the current user only:
     @Transactional
     public void deleteChat(User currentUser, Long chatId) {
         Chat chat = chatRepository.findById(chatId)
@@ -314,14 +314,27 @@ public class ChatService {
         ChatMember member = chatMemberRepository.findByChatIdAndUserId(chatId, currentUser.getId())
                 .orElseThrow(() -> new IllegalArgumentException("You are not a member of this chat"));
 
-        if (chat.getType() != ChatType.DIRECT) {
-            throw new IllegalArgumentException("Group chats cannot be deleted, leave the group instead");
+        if (chat.getType() == ChatType.GROUP) {
+            if (member.isActive()) {
+                throw new IllegalArgumentException("Leave the group first to delete it");
+            }
+            chatMemberRepository.delete(member);
+            chatMemberRepository.flush();
+            deleteChatIfNoMembers(chat);
+            return;
         }
 
         messageRepository.findFirstByChatIdOrderByIdDesc(chatId)
                 .ifPresent(last -> member.setClearedUpToMessageId(last.getId()));
         member.setDeleted(true);
         chatMemberRepository.save(member);
+    }
+
+    // when the last member row is gone nobody can open the chat: remove it and its messages
+    private void deleteChatIfNoMembers(Chat chat) {
+        if (chatMemberRepository.existsByChatId(chat.getId())) return;
+        messageRepository.deleteAllByChatId(chat.getId());
+        chatRepository.delete(chat);
     }
 
     // mute or unmute a chat for the current user only:
