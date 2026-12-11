@@ -21,6 +21,10 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
 
     Optional<Message> findFirstByChatIdAndIdGreaterThanOrderByIdDesc(Long chatId, Long id);
 
+    List<Message> findByChatIdAndIdGreaterThanAndIdLessThanOrderByIdAsc(Long chatId, Long after, Long before, Pageable pageable);
+
+    Optional<Message> findFirstByChatIdAndIdGreaterThanAndIdLessThanOrderByIdDesc(Long chatId, Long after, Long before);
+
     List<Message> findByChatIdAndIdGreaterThanOrderByIdDesc(Long chatId, Long after, Pageable pageable);
 
     List<Message> findByChatIdAndIdGreaterThanAndIdLessThanOrderByIdDesc(Long chatId, Long after, Long before, Pageable pageable);
