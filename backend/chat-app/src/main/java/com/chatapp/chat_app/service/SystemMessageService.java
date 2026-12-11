@@ -27,20 +27,18 @@ public class SystemMessageService {
     private final PresenceService presenceService;
     private final PushNotificationService pushNotificationService;
 
-    public void send(Chat chat, User actor, String event) {
-        save(chat, actor, Map.of("event", event));
+    public MessageResponse send(Chat chat, User actor, String event) {
+        return save(chat, actor, Map.of("event", event));
     }
 
     public void sendNameChanged(Chat chat, User actor) {
         save(chat, actor, Map.of("event", "NAME_CHANGED", "name", chat.getName()));
     }
 
-    public void sendForTarget(Chat chat, User actor, String event, User target) {
-        // a removed person is no longer a member, so add them as an extra receiver
-        Long extraUserId = event.equals("MEMBER_REMOVED") ? target.getId() : null;
-        MessageResponse response = save(chat, actor, targetData(chat, event, target), extraUserId);
+    public MessageResponse sendForTarget(Chat chat, User actor, String event, User target) {
+        MessageResponse response = save(chat, actor, targetData(chat, event, target));
 
-        if (actor.getId().equals(target.getId())) return;
+        if (actor.getId().equals(target.getId())) return response;
 
         String text = switch (event) {
             case "MEMBER_ADDED" -> actor.getUsername() + " added you";
@@ -52,6 +50,7 @@ public class SystemMessageService {
         // added and removed notify even if the group is muted
         boolean ignoreMute = event.equals("MEMBER_ADDED") || event.equals("MEMBER_REMOVED");
         notifyUser(chat, target, text, response.getId(), ignoreMute);
+        return response;
     }
 
     public void sendAutoPromoted(Chat chat, User actor, User target) {
@@ -89,7 +88,7 @@ public class SystemMessageService {
 
         MessageResponse response = MessageResponse.from(messageRepository.save(message));
 
-        List<Long> receivers = new ArrayList<>(chatMemberRepository.findByChatId(chat.getId()).stream()
+        List<Long> receivers = new ArrayList<>(chatMemberRepository.findByChatIdAndActiveTrue(chat.getId()).stream()
                 .map(m -> m.getUser().getId())
                 .toList());
         if (extraUserId != null) receivers.add(extraUserId);
