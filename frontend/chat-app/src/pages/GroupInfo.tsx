@@ -65,7 +65,7 @@ export default function GroupInfo() {
 
       const data = JSON.parse(msg.content)
       if (data.event === 'MEMBER_REMOVED' && data.targetId === user?.userId) {
-        navigate('/', { replace: true })
+        navigate(-1)
         return
       }
       setVersion((v) => v + 1)
@@ -82,7 +82,7 @@ export default function GroupInfo() {
     setError('')
     try {
       await removeMember(Number(chatId), user.userId)
-      navigate('/', { replace: true })
+      navigate(-1) // back to the chat, now read-only
     } catch (err) {
       setError(getErrorMessage(err))
       setLeaving(false)
@@ -91,6 +91,7 @@ export default function GroupInfo() {
 
   const isAdmin = members.some((m) => m.id === user?.userId && m.role === 'ADMIN')
   const adminCount = members.filter((m) => m.role === 'ADMIN').length
+  const isMember = members.some((m) => m.id === user?.userId)
 
   const changeRole = async (userId: number, role: 'ADMIN' | 'MEMBER', question: string) => {
     setMenuFor(null)
@@ -287,15 +288,17 @@ export default function GroupInfo() {
             Step down as admin
           </button>
         )}
-        <div className="p-4">
-          <button
-            onClick={handleLeave}
-            disabled={leaving}
-            className="w-full border border-red-600 text-red-600 rounded-lg py-2 font-medium hover:bg-red-50 disabled:opacity-50"
-          >
-            {leaving ? 'Leaving...' : 'Leave group'}
-          </button>
-        </div>
+        {isMember && (
+          <div className="p-4">
+            <button
+              onClick={handleLeave}
+              disabled={leaving}
+              className="w-full border border-red-600 text-red-600 rounded-lg py-2 font-medium hover:bg-red-50 disabled:opacity-50"
+            >
+              {leaving ? 'Leaving...' : 'Leave group'}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )
