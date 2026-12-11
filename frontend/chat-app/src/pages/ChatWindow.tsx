@@ -21,6 +21,7 @@ export default function ChatWindow() {
     const draftUserId = userId ? Number(userId) : undefined
     const [fetchedChat, setFetchedChat] = useState<ChatSummary | undefined>()
     const chat = fetchedChat ?? stateChat
+    const readOnly = chat?.active === false // removed from or left this group
     const navigate = useNavigate()
     const { user } = useAuth()
     const [messages, setMessages] = useState<Message[]>([])
@@ -225,11 +226,7 @@ export default function ChatWindow() {
             }
             if (msg.chatId !== currentChatId) return
             if (msg.type === 'SYSTEM') {
-                const data = JSON.parse(msg.content)
-                if (data.event === 'MEMBER_REMOVED' && data.targetId === user?.userId) {
-                    navigate('/', { replace: true })
-                    return
-                }
+                // also covers being removed or leaving: the refetch flips this screen to read-only
                 setGroupVersion((v) => v + 1)
             }
             removeTyping(msg.senderId)
@@ -300,11 +297,11 @@ export default function ChatWindow() {
     }, [client, connected, markFailed])
 
     useEffect(() => {
-        if (chat?.type !== 'GROUP') return
+        if (chat?.type !== 'GROUP' || readOnly) return
         getMembers(currentChatId)
             .then((data) => setMemberCount(data.length))
             .catch(() => { })
-    }, [chatId, chat?.type, groupVersion])
+    }, [chatId, chat?.type, readOnly, groupVersion])
 
     useEffect(() => {
         if (isDraft) return
@@ -322,7 +319,7 @@ export default function ChatWindow() {
                 setBlockedByMe(found.blockedByMe)
             })
             .catch(() => { })
-    }, [chatId, groupVersion, navigate])
+    }, [chatId, groupVersion, navigate, connected, visible])
 
     const handleTextChange = (value: string) => {
         setText(value)
@@ -480,7 +477,7 @@ export default function ChatWindow() {
         if (online) status = 'online'
         else if (lastSeen) status = `last seen ${formatChatTime(lastSeen)}`
     }
-    if (chat?.type === 'GROUP' && memberCount !== null) {
+    if (chat?.type === 'GROUP' && memberCount !== null && !readOnly) {
         status = `${memberCount} members`
     }
 
@@ -515,7 +512,7 @@ export default function ChatWindow() {
                                 {copied ? 'Copied' : 'Copy'}
                             </button>
                         )}
-                        {selectionMine && (
+                        {selectionMine && !readOnly && (
                             <button
                                 onClick={handleDeleteSelected}
                                 disabled={deletingMessages}
@@ -533,8 +530,8 @@ export default function ChatWindow() {
                     </button>
                     <button
                         onClick={() => navigate(`/chats/${chatId}/info`, { state: { chat } })}
-                        disabled={!isGroup}
-                        className={`flex items-center gap-3 min-w-0 text-left ${isGroup ? 'cursor-pointer' : 'cursor-default'}`}
+                        disabled={!isGroup || readOnly}
+                        className={`flex items-center gap-3 min-w-0 text-left ${isGroup && !readOnly ? 'cursor-pointer' : 'cursor-default'}`}
                     >
                         <Avatar name={name} />
                         <div className="min-w-0">
@@ -546,7 +543,7 @@ export default function ChatWindow() {
                             )}
                         </div>
                     </button>
-                    {chat && (
+                    {chat && !readOnly && (
                         <div className="relative ml-auto">
                             <button
                                 onClick={() => setMenuOpen(!menuOpen)}
@@ -681,7 +678,18 @@ export default function ChatWindow() {
                 ))}
                 <div ref={bottomRef} />
             </div>
-            {blockedByMe ? (
+            {readOnly ? (
+                <div className="flex items-center justify-center gap-3 border-t p-3 text-sm text-gray-500">
+                    <span>You are no longer a member of this group</span>
+                    <button
+                        onClick={handleDelete}
+                        disabled={deleting}
+                        className="font-medium text-red-600 cursor-pointer disabled:opacity-50"
+                    >
+                        {deleting ? 'Deleting...' : 'Delete chat'}
+                    </button>
+                </div>
+            ) : blockedByMe ? (
                 <div className="flex items-center justify-center gap-3 border-t p-3 text-sm text-gray-500">
                     <span>You blocked this user</span>
                     <button onClick={handleToggleBlock} className="font-medium text-blue-600 cursor-pointer">
