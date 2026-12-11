@@ -60,7 +60,7 @@ public class MessageService {
 
         if (hasChat) {
             Long chatId = request.getChatId();
-            if (!chatMemberRepository.existsByChatIdAndUserId(chatId, sender.getId())) {
+            if (!chatMemberRepository.existsByChatIdAndUserIdAndActiveTrue(chatId, sender.getId())) {
                 throw new IllegalArgumentException("You are not a member of this chat");
             }
             Chat chat = chatRepository.findById(chatId)
