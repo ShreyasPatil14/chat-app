@@ -98,7 +98,7 @@ public class ChatSocketController {
     @MessageMapping("/chat.typing")
     public void typing(@Payload @Valid TypingRequest request, Principal principal) {
         User sender = getUser(principal);
-        List<ChatMember> members = chatMemberRepository.findByChatId(request.getChatId());
+        List<ChatMember> members = chatMemberRepository.findByChatIdAndActiveTrue(request.getChatId());
 
         boolean isMember = members.stream()
                 .anyMatch(m -> m.getUser().getId().equals(sender.getId()));
