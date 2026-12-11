@@ -35,6 +35,14 @@ public class SystemMessageService {
         save(chat, actor, Map.of("event", "NAME_CHANGED", "name", chat.getName()));
     }
 
+    public void sendGroupCreated(Chat chat, User actor, List<User> members) {
+        MessageResponse response = save(chat, actor, Map.of("event", "GROUP_CREATED", "chatName", chat.getName()));
+        // offline members get a push; the creator already knows
+        for (User member : members) {
+            notifyUser(chat, member, actor.getUsername() + " added you", response.getId(), true);
+        }
+    }
+
     public MessageResponse sendForTarget(Chat chat, User actor, String event, User target) {
         MessageResponse response = save(chat, actor, targetData(chat, event, target));
 
