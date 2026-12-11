@@ -57,7 +57,7 @@ public class ChatSocketController {
 
         MessageResponse response = messageService.saveMessage(sender, request);
 
-        List<ChatMember> members = chatMemberRepository.findByChatId(response.getChatId());
+        List<ChatMember> members = chatMemberRepository.findByChatIdAndActiveTrue(response.getChatId());;
 
         Chat chat = chatRepository.findById(response.getChatId())
                 .orElseThrow(() -> new IllegalArgumentException("Chat not found"));
