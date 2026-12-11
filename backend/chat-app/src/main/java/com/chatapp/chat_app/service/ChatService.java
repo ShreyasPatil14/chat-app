@@ -114,6 +114,7 @@ public class ChatService {
 
         // save all members list:
         chatMemberRepository.saveAll(members);
+        systemMessageService.sendGroupCreated(newChat, currentUser, users);
 
         return new ChatResponse(newChat.getId(), newChat.getType(), newChat.getName());
     }
