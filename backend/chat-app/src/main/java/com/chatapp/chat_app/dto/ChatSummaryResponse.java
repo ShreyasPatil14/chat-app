@@ -26,4 +26,5 @@ public class ChatSummaryResponse {
     private boolean muted;
     private boolean blockedByMe;
     private MessageType lastMessageType;
+    private boolean active;
 }
