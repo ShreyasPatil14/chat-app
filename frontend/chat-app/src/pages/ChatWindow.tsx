@@ -13,6 +13,7 @@ import type { UserSearchResult } from '../types/user'
 import ReplyStrip from '../components/ReplyStrip'
 import ReplyQuote from '../components/ReplyQuote'
 import { useReplyOriginals } from '../hooks/useReplyOriginals'
+import { useSwipeReply } from '../hooks/useSwipeReply'
 
 export default function ChatWindow() {
     const { chatId, userId } = useParams()
@@ -465,13 +466,18 @@ export default function ChatWindow() {
     }
 
     const clearSelection = () => setSelected([])
-    const handleReply = () => {
-        const msg = messages.find((m) => m.id === selected[0])
-        if (!msg) return
-        setReplyTo(msg)
+    const startReply = (m: Message) => {
+        setReplyTo(m)
         setSelected([])
         inputRef.current?.focus()
     }
+
+    const handleReply = () => {
+        const msg = messages.find((m) => m.id === selected[0])
+        if (msg) startReply(msg)
+    }
+
+    const swipeHandlers = useSwipeReply(!selecting && !readOnly && !blockedByMe, startReply, cancelPress)
 
     const handleCopy = async () => {
         const msg = messages.find((m) => m.id === selected[0])
@@ -667,6 +673,7 @@ export default function ChatWindow() {
                                     className={`flex ${mine ? 'justify-end' : 'justify-start'} ${isSelected ? 'bg-blue-100 -mx-4 px-4 py-1' : ''}`}
                                 >
                                     <div
+                                        {...swipeHandlers(m)}
                                         onPointerDown={(e) => {
                                             if (e.button === 0) handlePressStart(m)
                                         }}
@@ -675,7 +682,7 @@ export default function ChatWindow() {
                                         onPointerCancel={cancelPress}
                                         onClick={() => handleBubbleClick(m)}
                                         onContextMenu={(e) => e.preventDefault()}
-                                        className={`select-none [-webkit-touch-callout:none] max-w-[75%] rounded-lg px-3 py-2 ${mine ? 'bg-blue-600 text-white' : 'bg-white text-gray-900'
+                                        className={`touch-pan-y select-none [-webkit-touch-callout:none] max-w-[75%] rounded-lg px-3 py-2 ${mine ? 'bg-blue-600 text-white' : 'bg-white text-gray-900'
                                             } ${dimmed ? 'opacity-50' : ''}`}
                                     >
                                         {isGroup && !mine && (
