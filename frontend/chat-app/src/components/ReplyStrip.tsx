@@ -1,6 +1,5 @@
 import type { Message } from '../types/message'
 import { useAuth } from '../hooks/useAuth'
-import { senderLabel } from '../utils/chat'
 
 export default function ReplyStrip({ message, onCancel }: { message: Message; onCancel: () => void }) {
     const { user } = useAuth()
