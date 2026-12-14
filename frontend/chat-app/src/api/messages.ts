@@ -14,3 +14,11 @@ export const syncMessages = () =>
 
 export const deleteMessages = (chatId: number, messageIds: number[]) =>
   api.post('/api/messages/delete', { chatId, messageIds })
+
+// one original message for a reply quote, null if it was deleted or is not visible
+export const getMessage = (chatId: number, messageId: number) =>
+  api
+    .get<Message>(`/api/chats/${chatId}/messages/${messageId}`, {
+      validateStatus: (status) => status === 200 || status === 404,
+    })
+    .then((res) => (res.status === 200 ? res.data : null));
