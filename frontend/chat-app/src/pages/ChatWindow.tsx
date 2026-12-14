@@ -7,10 +7,10 @@ import type { Message, PendingMessage } from '../types/message'
 import { useSocket } from '../hooks/useSocket'
 import { blockUser, deleteChat, getMembers, getMyChats, setChatMuted, unblockUser } from '../api/chats'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react'
-import { getMessages, PAGE_SIZE, deleteMessages } from '../api/messages'
-import { formatChatTime, formatDayLabel, formatMessageTime, getDayKey, formatSystemMessage } from '../utils/chat'
+import { getMessages, PAGE_SIZE, deleteMessages, editMessage } from '../api/messages'
+import { formatChatTime, formatDayLabel, formatMessageTime, getDayKey, formatSystemMessage, isWithinEditWindow } from '../utils/chat'
 import type { UserSearchResult } from '../types/user'
-import ReplyStrip from '../components/ReplyStrip'
+import ComposerStrip from '../components/ComposerStrip'
 import ReplyQuote from '../components/ReplyQuote'
 import { useReplyOriginals } from '../hooks/useReplyOriginals'
 import { useSwipeReply } from '../hooks/useSwipeReply'
@@ -65,9 +65,13 @@ export default function ChatWindow() {
     const skipAutoScroll = useRef(false)
     const [replyTo, setReplyTo] = useState<Message | null>(null)
     const inputRef = useRef<HTMLTextAreaElement>(null)
+    const [editing, setEditing] = useState<Message | null>(null)
+    const [savingEdit, setSavingEdit] = useState(false)
 
     useEffect(() => {
         setReplyTo(null)
+        setEditing(null)
+        setText('')
     }, [chatId])
 
     const removeTyping = useCallback((userId: number) => {
@@ -390,7 +394,7 @@ export default function ChatWindow() {
     const handleTextChange = (value: string) => {
         setText(value)
         const now = Date.now()
-        if (!isDraft && value.trim() && client && connected && now - lastTypingSent.current > 2000) {
+        if (!isDraft && !editing && value.trim() && client && connected && now - lastTypingSent.current > 2000) {
             lastTypingSent.current = now
             client.publish({
                 destination: '/app/chat.typing',
@@ -403,6 +407,10 @@ export default function ChatWindow() {
         e.preventDefault()
         const content = text.trim()
         if (!content) return
+        if (editing) {
+            saveEdit(editing, content)
+            return
+        }
 
         const clientId = crypto.randomUUID()
         const replyToId = replyTo?.id
@@ -503,10 +511,48 @@ export default function ChatWindow() {
     }
 
     const clearSelection = () => setSelected([])
+    const cancelEdit = () => {
+        setEditing(null)
+        setText('')
+    }
+
+    // the message being edited was deleted: leave edit mode
+    useEffect(() => {
+        if (editing && !messages.some((m) => m.id === editing.id)) cancelEdit()
+    }, [messages])
+
     const startReply = (m: Message) => {
+        if (editing) cancelEdit()
         setReplyTo(m)
         setSelected([])
         inputRef.current?.focus()
+    }
+
+    const handleEdit = () => {
+        const msg = messages.find((m) => m.id === selected[0])
+        if (!msg) return
+        setReplyTo(null)
+        setEditing(msg)
+        setText(msg.content)
+        setSelected([])
+        inputRef.current?.focus()
+    }
+
+    const saveEdit = async (original: Message, content: string) => {
+        if (savingEdit) return
+        if (content === original.content) {
+            cancelEdit()
+            return
+        }
+        setSavingEdit(true)
+        try {
+            applyEdit(await editMessage(currentChatId, original.id, content))
+            cancelEdit()
+        } catch (err) {
+            window.alert(getErrorMessage(err))
+        } finally {
+            setSavingEdit(false)
+        }
     }
 
     const handleReply = () => {
@@ -549,6 +595,9 @@ export default function ChatWindow() {
         }
     }
 
+    const selectedMessage = selected.length === 1 ? messages.find((m) => m.id === selected[0]) : undefined
+    const canEdit = !readOnly && !blockedByMe && selectedMessage?.senderId === user?.userId
+        && !!selectedMessage && isWithinEditWindow(selectedMessage.createdAt)
     const name = chat?.name ?? draftUser?.username ?? 'Chat'
     const isGroup = chat?.type === 'GROUP'
 
@@ -590,6 +639,11 @@ export default function ChatWindow() {
                         {selected.length === 1 && !readOnly && !blockedByMe && (
                             <button onClick={handleReply} className="font-medium text-blue-600 cursor-pointer">
                                 Reply
+                            </button>
+                        )}
+                        {canEdit && (
+                            <button onClick={handleEdit} className="font-medium text-blue-600 cursor-pointer">
+                                Edit
                             </button>
                         )}
                         {selected.length === 1 && (
@@ -730,6 +784,7 @@ export default function ChatWindow() {
                                         <div className="flex flex-wrap items-end justify-end gap-x-2">
                                             <p className="mr-auto min-w-0 whitespace-pre-wrap break-words">{m.content}</p>
                                             <p className={`text-[10px] ${mine ? 'text-blue-100' : 'text-gray-400'}`}>
+                                                {m.editedAt && 'edited · '}
                                                 {formatMessageTime(m.createdAt)}
                                             </p>
                                         </div>
@@ -772,7 +827,14 @@ export default function ChatWindow() {
                 <div ref={bottomRef} />
             </div>
             {replyTo && !readOnly && !blockedByMe && (
-                <ReplyStrip message={replyTo} onCancel={() => setReplyTo(null)} />
+                <ComposerStrip
+                    title={`Replying to ${replyTo.senderId === user?.userId ? 'yourself' : replyTo.senderUsername}`}
+                    text={replyTo.content}
+                    onCancel={() => setReplyTo(null)}
+                />
+            )}
+            {editing && !readOnly && !blockedByMe && (
+                <ComposerStrip title="Editing message" text={editing.content} onCancel={cancelEdit} />
             )}
             {readOnly ? (
                 <div className="flex items-center justify-center gap-3 border-t p-3 text-sm text-gray-500">
@@ -814,7 +876,7 @@ export default function ChatWindow() {
                         disabled={!text.trim()}
                         className="bg-blue-600 text-white rounded-lg px-4 py-2 font-medium hover:bg-blue-700 disabled:opacity-50"
                     >
-                        Send
+                        {editing ? (savingEdit ? 'Saving...' : 'Save') : 'Send'}
                     </button>
                 </form>
             )}
