@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import com.chatapp.chat_app.dto.DeleteMessagesRequest;
 import jakarta.validation.Valid;
 import java.util.List;
+import com.chatapp.chat_app.dto.EditMessageRequest;
 
 @RestController
 @RequiredArgsConstructor
@@ -45,5 +46,11 @@ public class MessageController {
                                                @Valid @RequestBody DeleteMessagesRequest request) {
         messageService.deleteMessages(user, request.getChatId(), request.getMessageIds());
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/api/messages/edit")
+    public ResponseEntity<MessageResponse> editMessage(@AuthenticationPrincipal User user,
+                                                       @Valid @RequestBody EditMessageRequest request) {
+        return ResponseEntity.ok(messageService.editMessage(user, request));
     }
 }
