@@ -129,3 +129,8 @@ export function formatSystemMessage(
 
 export const senderLabel = (m: { senderId: number; senderUsername: string }, myId?: number) =>
     m.senderId === myId ? 'You' : m.senderUsername
+
+const EDIT_WINDOW_MS = 2 * 60 * 1000
+
+export const isWithinEditWindow = (createdAt: string) =>
+    Date.now() - new Date(createdAt).getTime() < EDIT_WINDOW_MS
