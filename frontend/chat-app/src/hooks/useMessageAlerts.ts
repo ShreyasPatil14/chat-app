@@ -39,6 +39,8 @@ export function useMessageAlerts() {
         .then((chats) => {
           if (!active) return;
           const chat = chats.find((c) => c.id === msg.chatId);
+          // this draft is about to switch to the real chat, so no pop-up
+          if (path === `/new-chat/${msg.senderId}` && chat?.type === "DIRECT") return;
           let next = msg;
 
           if (msg.type === "SYSTEM") {
