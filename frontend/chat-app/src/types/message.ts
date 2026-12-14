@@ -10,6 +10,7 @@ export interface Message {
   clientId?: string | null;
   type: MessageType;
   replyToId?: number | null;
+  editedAt?: string | null;
 }
 
 export interface PendingMessage {
