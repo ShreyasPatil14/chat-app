@@ -11,6 +11,8 @@ import { getMessages, PAGE_SIZE, deleteMessages } from '../api/messages'
 import { formatChatTime, formatDayLabel, formatMessageTime, getDayKey, formatSystemMessage } from '../utils/chat'
 import type { UserSearchResult } from '../types/user'
 import ReplyStrip from '../components/ReplyStrip'
+import ReplyQuote from '../components/ReplyQuote'
+import { useReplyOriginals } from '../hooks/useReplyOriginals'
 
 export default function ChatWindow() {
     const { chatId, userId } = useParams()
@@ -78,7 +80,9 @@ export default function ChatWindow() {
         })
     }, [])
 
+    const { getOriginal, markDeleted } = useReplyOriginals(messages)
     const removeMessages = useCallback((ids: number[]) => {
+        markDeleted(ids)
         const gone = new Set(ids)
         setMessages((prev) => {
             if (!prev.some((m) => gone.has(m.id))) return prev
@@ -87,7 +91,7 @@ export default function ChatWindow() {
         })
         setSelected((prev) => prev.filter((id) => !gone.has(id)))
         setReplyTo((prev) => (prev && gone.has(prev.id) ? null : prev))
-    }, [])
+    }, [markDeleted])
 
     const markFailed = useCallback((clientId: string) => {
         clearTimeout(sendTimers.current[clientId])
@@ -677,6 +681,7 @@ export default function ChatWindow() {
                                         {isGroup && !mine && (
                                             <p className="text-xs font-semibold text-blue-600">{m.senderUsername}</p>
                                         )}
+                                        {m.replyToId && <ReplyQuote original={getOriginal(m.replyToId)} mine={mine} />}
                                         <p className="whitespace-pre-wrap break-words">{m.content}</p>
                                         <p className={`mt-1 text-right text-[10px] ${mine ? 'text-blue-100' : 'text-gray-400'}`}>
                                             {formatMessageTime(m.createdAt)}
@@ -696,6 +701,9 @@ export default function ChatWindow() {
                                     : 'bg-blue-600 text-white opacity-70'
                                     }`}
                             >
+                                {p.replyToId && (
+                                    <ReplyQuote original={getOriginal(p.replyToId)} mine={p.status !== 'failed'} />
+                                )}
                                 <p className="whitespace-pre-wrap break-words">{p.content}</p>
                                 <p className={`mt-1 text-right text-[10px] ${p.status === 'failed' ? 'text-red-500' : 'text-blue-100'}`}>
                                     {p.status === 'failed' ? sendErrors[p.clientId] || 'Not sent' : 'Sending...'}
