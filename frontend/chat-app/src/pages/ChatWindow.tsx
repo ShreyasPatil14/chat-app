@@ -213,6 +213,7 @@ export default function ChatWindow() {
     useEffect(() => {
         if (!client || !connected) return
 
+        let active = true
         const sub = client.subscribe('/user/queue/messages', (frame) => {
             const msg: Message = JSON.parse(frame.body)
             if (isDraft) {
@@ -221,7 +222,18 @@ export default function ChatWindow() {
                     settlePending(msg.clientId)
                     setLoading(true)
                     navigate(`/chats/${msg.chatId}`, { replace: true })
+                    return
                 }
+                // the draft's person wrote first: switch only if it is our direct chat
+                if (msg.senderId !== draftUserId) return
+                getMyChats()
+                    .then((list) => {
+                        const found = list.find((c) => c.id === msg.chatId)
+                        if (!active || found?.type !== 'DIRECT') return
+                        setLoading(true)
+                        navigate(`/chats/${found.id}`, { replace: true, state: { chat: found } })
+                    })
+                    .catch(() => { })
                 return
             }
             if (msg.chatId !== currentChatId) return
@@ -234,8 +246,11 @@ export default function ChatWindow() {
             setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]))
         })
 
-        return () => sub.unsubscribe()
-    }, [client, connected, chatId, removeTyping, settlePending, user?.userId, navigate])
+        return () => {
+            active = false
+            sub.unsubscribe()
+        }
+    }, [client, connected, chatId, draftUserId, removeTyping, settlePending, user?.userId, navigate])
 
     useEffect(() => {
         if (!client || !connected || !otherUserId) return
