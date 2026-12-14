@@ -42,6 +42,9 @@ public class Message {
     @Column(name = "client_id", length = 64)
     private String clientId;
 
+    @Column(name = "reply_to_id", updatable = false)
+    private Long replyToId;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
