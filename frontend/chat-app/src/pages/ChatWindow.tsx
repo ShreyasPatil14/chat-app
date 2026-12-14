@@ -189,6 +189,22 @@ export default function ChatWindow() {
             .catch(() => { })
     }, [connected, chatId])
 
+    // added back to the group while it is open: reload so the missed messages show
+    const wasReadOnly = useRef(false)
+
+    useEffect(() => {
+        const addedBack = wasReadOnly.current && !readOnly
+        wasReadOnly.current = readOnly
+        if (!addedBack) return
+
+        getMessages(currentChatId)
+            .then((data) => {
+                setMessages([...data].sort((a, b) => a.id - b.id))
+                setHasMore(data.length >= PAGE_SIZE)
+            })
+            .catch(() => { })
+    }, [readOnly])
+
     const loadOlder = () => {
         if (loadingOlder || !hasMore || messages.length === 0) return
 
