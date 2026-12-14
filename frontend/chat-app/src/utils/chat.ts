@@ -126,3 +126,6 @@ export function formatSystemMessage(
       return "Group updated";
   }
 }
+
+export const senderLabel = (m: { senderId: number; senderUsername: string }, myId?: number) =>
+    m.senderId === myId ? 'You' : m.senderUsername
