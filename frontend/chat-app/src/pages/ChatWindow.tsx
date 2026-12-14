@@ -10,6 +10,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, ty
 import { getMessages, PAGE_SIZE, deleteMessages } from '../api/messages'
 import { formatChatTime, formatDayLabel, formatMessageTime, getDayKey, formatSystemMessage } from '../utils/chat'
 import type { UserSearchResult } from '../types/user'
+import ReplyStrip from '../components/ReplyStrip'
 
 export default function ChatWindow() {
     const { chatId, userId } = useParams()
@@ -59,6 +60,12 @@ export default function ChatWindow() {
     const selecting = selected.length > 0
     const [deletingMessages, setDeletingMessages] = useState(false)
     const skipAutoScroll = useRef(false)
+    const [replyTo, setReplyTo] = useState<Message | null>(null)
+    const inputRef = useRef<HTMLTextAreaElement>(null)
+
+    useEffect(() => {
+        setReplyTo(null)
+    }, [chatId])
 
     const removeTyping = useCallback((userId: number) => {
         clearTimeout(typingTimers.current[userId])
@@ -79,6 +86,7 @@ export default function ChatWindow() {
             return prev.filter((m) => !gone.has(m.id))
         })
         setSelected((prev) => prev.filter((id) => !gone.has(id)))
+        setReplyTo((prev) => (prev && gone.has(prev.id) ? null : prev))
     }, [])
 
     const markFailed = useCallback((clientId: string) => {
@@ -96,7 +104,7 @@ export default function ChatWindow() {
     }, [])
 
     const publishMessage = useCallback(
-        (clientId: string, content: string) => {
+        (clientId: string, content: string, replyToId?: number | null) => {
             if (!client || !client.connected) {
                 markFailed(clientId)
                 return
@@ -106,6 +114,7 @@ export default function ChatWindow() {
                 body: JSON.stringify({
                     ...(isDraft ? { recipientId: draftUserId } : { chatId: currentChatId }),
                     content,
+                    replyToId,
                     clientId,
                 }),
             })
@@ -354,12 +363,14 @@ export default function ChatWindow() {
         if (!content) return
 
         const clientId = crypto.randomUUID()
+        const replyToId = replyTo?.id
         setPending((prev) => [
             ...prev,
-            { clientId, chatId: currentChatId, content, createdAt: new Date().toISOString(), status: 'sending' },
+            { clientId, chatId: currentChatId, content, replyToId, createdAt: new Date().toISOString(), status: 'sending' },
         ])
-        publishMessage(clientId, content)
+        publishMessage(clientId, content, replyToId)
         setText('')
+        setReplyTo(null)
     }
 
     const handleRetry = (p: PendingMessage) => {
@@ -367,7 +378,7 @@ export default function ChatWindow() {
         setPending((prev) =>
             prev.map((x) => (x.clientId === p.clientId ? { ...x, status: 'sending' } : x)),
         )
-        publishMessage(p.clientId, p.content)
+        publishMessage(p.clientId, p.content, p.replyToId)
     }
 
     const discardPending = (clientId: string) => settlePending(clientId)
@@ -450,6 +461,13 @@ export default function ChatWindow() {
     }
 
     const clearSelection = () => setSelected([])
+    const handleReply = () => {
+        const msg = messages.find((m) => m.id === selected[0])
+        if (!msg) return
+        setReplyTo(msg)
+        setSelected([])
+        inputRef.current?.focus()
+    }
 
     const handleCopy = async () => {
         const msg = messages.find((m) => m.id === selected[0])
@@ -522,6 +540,11 @@ export default function ChatWindow() {
                     </button>
                     <p className="font-medium">{selected.length} selected</p>
                     <div className="ml-auto flex items-center gap-4">
+                        {selected.length === 1 && !readOnly && !blockedByMe && (
+                            <button onClick={handleReply} className="font-medium text-blue-600 cursor-pointer">
+                                Reply
+                            </button>
+                        )}
                         {selected.length === 1 && (
                             <button onClick={handleCopy} className="font-medium text-blue-600 cursor-pointer">
                                 {copied ? 'Copied' : 'Copy'}
@@ -693,6 +716,9 @@ export default function ChatWindow() {
                 ))}
                 <div ref={bottomRef} />
             </div>
+            {replyTo && !readOnly && !blockedByMe && (
+                <ReplyStrip message={replyTo} onCancel={() => setReplyTo(null)} />
+            )}
             {readOnly ? (
                 <div className="flex items-center justify-center gap-3 border-t p-3 text-sm text-gray-500">
                     <span>You are no longer a member of this group</span>
@@ -714,6 +740,7 @@ export default function ChatWindow() {
             ) : (
                 <form onSubmit={handleSend} className="flex items-end gap-2 border-t p-3">
                     <textarea
+                        ref={inputRef}
                         value={text}
                         onChange={(e) => handleTextChange(e.target.value)}
                         onKeyDown={(e) => {
