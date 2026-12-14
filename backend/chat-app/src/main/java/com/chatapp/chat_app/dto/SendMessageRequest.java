@@ -17,4 +17,5 @@ public class SendMessageRequest {
     private String content;
     @Size(max = 64)
     private String clientId;
+    private Long replyToId; // id of the message being replied to, null for a normal message
 }
