@@ -45,6 +45,9 @@ public class Message {
     @Column(name = "reply_to_id", updatable = false)
     private Long replyToId;
 
+    @Column(name = "edited_at")
+    private Instant editedAt;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
