@@ -18,10 +18,11 @@ public class MessageResponse {
     private Instant createdAt;
     private String clientId;
     private MessageType type;
+    private Long replyToId;
 
     public static MessageResponse from(Message m) {
         return new MessageResponse(m.getId(), m.getChat().getId(), m.getSender().getId(),
                 m.getSender().getUsername(), m.getContent(), m.getCreatedAt(),
-                m.getClientId(), m.getType());
+                m.getClientId(), m.getType(), m.getReplyToId());
     }
 }
