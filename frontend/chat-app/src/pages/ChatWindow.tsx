@@ -81,7 +81,7 @@ export default function ChatWindow() {
         })
     }, [])
 
-    const { getOriginal, markDeleted } = useReplyOriginals(messages)
+    const { getOriginal, markDeleted, markEdited } = useReplyOriginals(messages)
     const removeMessages = useCallback((ids: number[]) => {
         markDeleted(ids)
         const gone = new Set(ids)
@@ -93,6 +93,16 @@ export default function ChatWindow() {
         setSelected((prev) => prev.filter((id) => !gone.has(id)))
         setReplyTo((prev) => (prev && gone.has(prev.id) ? null : prev))
     }, [markDeleted])
+
+    const applyEdit = useCallback((edited: Message) => {
+        markEdited(edited)
+        setReplyTo((prev) => (prev?.id === edited.id ? edited : prev))
+        setMessages((prev) => {
+            if (!prev.some((m) => m.id === edited.id)) return prev
+            skipAutoScroll.current = true // an edit must not move the screen
+            return prev.map((m) => (m.id === edited.id ? edited : m))
+        })
+    }, [markEdited])
 
     const markFailed = useCallback((clientId: string) => {
         clearTimeout(sendTimers.current[clientId])
@@ -326,6 +336,17 @@ export default function ChatWindow() {
 
         return () => sub.unsubscribe()
     }, [client, connected, chatId, removeMessages])
+
+    useEffect(() => {
+        if (!client || !connected) return
+
+        const sub = client.subscribe('/user/queue/message-edited', (frame) => {
+            const edited: Message = JSON.parse(frame.body)
+            if (edited.chatId === currentChatId) applyEdit(edited)
+        })
+
+        return () => sub.unsubscribe()
+    }, [client, connected, chatId, applyEdit])
 
     useEffect(() => {
         if (!client || !connected) return
