@@ -18,6 +18,11 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.time.Duration;
+import java.time.Instant;
+
+import com.chatapp.chat_app.dto.EditMessageRequest;
+
 import java.util.HashSet;
 import java.util.ArrayList;
 import java.util.List;
@@ -251,13 +256,50 @@ public class MessageService {
         messageRepository.deleteAll(messages);
 
         // tell the members only after the delete is committed
-        MessageDeletedResponse event = new MessageDeletedResponse(chatId, deletedIds);
+        sendAfterCommit(receivers, "/queue/message-deleted", new MessageDeletedResponse(chatId, deletedIds));
+    }
+
+    // edit own text message within 2 minutes of sending:
+    @Transactional
+    public MessageResponse editMessage(User user, EditMessageRequest request) {
+        Long chatId = request.getChatId();
+        if (!chatMemberRepository.existsByChatIdAndUserIdAndActiveTrue(chatId, user.getId())) {
+            throw new IllegalArgumentException("You are not a member of this chat");
+        }
+
+        Message message = messageRepository.findById(request.getMessageId())
+                .filter(m -> m.getChat().getId().equals(chatId))
+                .orElseThrow(() -> new IllegalArgumentException("Message no longer exists"));
+        if (!message.getSender().getId().equals(user.getId()) || message.getType() != MessageType.TEXT) {
+            throw new IllegalArgumentException("You can edit only your own messages");
+        }
+        if (message.getCreatedAt().isBefore(Instant.now().minus(Duration.ofMinutes(2)))) {
+            throw new IllegalArgumentException("Messages can be edited only within 2 minutes");
+        }
+        if (message.getChat().getType() == ChatType.DIRECT) {
+            checkNotBlocked(user, chatId);
+        }
+
+        String content = request.getContent().trim();
+        if (content.equals(message.getContent())) return MessageResponse.from(message); // nothing changed
+
+        message.setContent(content);
+        message.setEditedAt(Instant.now());
+        MessageResponse response = MessageResponse.from(messageRepository.save(message));
+
+        List<Long> receivers = chatMemberRepository.findByChatIdAndActiveTrue(chatId).stream()
+                .map(m -> m.getUser().getId())
+                .toList();
+        sendAfterCommit(receivers, "/queue/message-edited", response);
+        return response;
+    }
+
+    private void sendAfterCommit(List<Long> receivers, String destination, Object event) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
                 for (Long userId : receivers) {
-                    messagingTemplate.convertAndSendToUser(
-                            userId.toString(), "/queue/message-deleted", event);
+                    messagingTemplate.convertAndSendToUser(userId.toString(), destination, event);
                 }
             }
         });
