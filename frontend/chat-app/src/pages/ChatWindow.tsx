@@ -670,10 +670,11 @@ export default function ChatWindow() {
                                 </div>
                             ) : (
                                 <div
-                                    className={`flex ${mine ? 'justify-end' : 'justify-start'} ${isSelected ? 'bg-blue-100 -mx-4 px-4 py-1' : ''}`}
+                                    {...swipeHandlers(m)}
+                                    className={`touch-pan-y  flex ${mine ? 'justify-end' : 'justify-start'} ${isSelected ? 'bg-blue-100 -mx-4 px-4 py-1' : ''}`}
                                 >
                                     <div
-                                        {...swipeHandlers(m)}
+
                                         onPointerDown={(e) => {
                                             if (e.button === 0) handlePressStart(m)
                                         }}
@@ -682,17 +683,19 @@ export default function ChatWindow() {
                                         onPointerCancel={cancelPress}
                                         onClick={() => handleBubbleClick(m)}
                                         onContextMenu={(e) => e.preventDefault()}
-                                        className={`touch-pan-y select-none [-webkit-touch-callout:none] max-w-[75%] rounded-lg px-3 py-2 ${mine ? 'bg-blue-600 text-white' : 'bg-white text-gray-900'
+                                        className={`select-none [-webkit-touch-callout:none] max-w-[75%] rounded-lg px-3 py-2 ${mine ? 'bg-blue-600 text-white' : 'bg-white text-gray-900'
                                             } ${dimmed ? 'opacity-50' : ''}`}
                                     >
                                         {isGroup && !mine && (
                                             <p className="text-xs font-semibold text-blue-600">{m.senderUsername}</p>
                                         )}
                                         {m.replyToId && <ReplyQuote original={getOriginal(m.replyToId)} mine={mine} />}
-                                        <p className="whitespace-pre-wrap break-words">{m.content}</p>
-                                        <p className={`mt-1 text-right text-[10px] ${mine ? 'text-blue-100' : 'text-gray-400'}`}>
-                                            {formatMessageTime(m.createdAt)}
-                                        </p>
+                                        <div className="flex flex-wrap items-end justify-end gap-x-2">
+                                            <p className="mr-auto min-w-0 whitespace-pre-wrap break-words">{m.content}</p>
+                                            <p className={`text-[10px] ${mine ? 'text-blue-100' : 'text-gray-400'}`}>
+                                                {formatMessageTime(m.createdAt)}
+                                            </p>
+                                        </div>
                                     </div>
                                 </div>
                             )}
