@@ -26,6 +26,15 @@ public class MessageController {
         return ResponseEntity.ok(messageService.getMessages(user, chatId, before, limit));
     }
 
+    @GetMapping("/api/chats/{chatId}/messages/{messageId}")
+    public ResponseEntity<MessageResponse> getMessage(
+            @AuthenticationPrincipal User user,
+            @PathVariable Long chatId,
+            @PathVariable Long messageId
+    ) {
+        return ResponseEntity.of(messageService.getMessage(user, chatId, messageId));
+    }
+
     @GetMapping("/api/messages/sync")
     public ResponseEntity<List<MessageResponse>> syncMessages(@AuthenticationPrincipal User user){
         return ResponseEntity.ok(messageService.syncMessages(user));
