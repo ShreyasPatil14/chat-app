@@ -78,6 +78,24 @@ public class MessageService {
                 .orElseThrow(() -> new IllegalArgumentException("Chat not found"));
     }
 
+    // a reply may only point to a text message of this chat that the sender can see
+    private void checkReplyTarget(User sender, Long chatId, Long replyToId) {
+        if (replyToId == null) return;
+
+        ChatMember member = chatMemberRepository.findByChatIdAndUserId(chatId, sender.getId())
+                .orElseThrow(() -> new IllegalArgumentException("You are not a member of this chat"));
+        if (replyToId <= member.visibleAfterId() || replyToId >= member.visibleBeforeId()) {
+            throw new IllegalArgumentException("You cannot reply to this message");
+        }
+
+        // not found means it was deleted just now: still send, the quote will show as deleted
+        messageRepository.findById(replyToId).ifPresent(original -> {
+            if (!original.getChat().getId().equals(chatId) || original.getType() != MessageType.TEXT) {
+                throw new IllegalArgumentException("You cannot reply to this message");
+            }
+        });
+    }
+
     // get messages for chat:
     @Transactional(readOnly = true)
     public List<MessageResponse> getMessages(User currentUser, Long chatId, Long before, int limit) {
@@ -95,6 +113,19 @@ public class MessageService {
         return messages.stream()
                 .map(MessageResponse::from)
                 .toList();
+    }
+
+    // one message for a reply quote; empty if deleted or not visible to this user
+    @Transactional(readOnly = true)
+    public Optional<MessageResponse> getMessage(User currentUser, Long chatId, Long messageId) {
+        ChatMember member = chatMemberRepository.findByChatIdAndUserId(chatId, currentUser.getId())
+                .orElseThrow(() -> new IllegalArgumentException("You are not a member of this chat"));
+        if (messageId <= member.visibleAfterId() || messageId >= member.visibleBeforeId()) {
+            return Optional.empty();
+        }
+        return messageRepository.findById(messageId)
+                .filter(m -> m.getChat().getId().equals(chatId))
+                .map(MessageResponse::from);
     }
 
     // get new messages (undelivered) for a user:
@@ -127,13 +158,14 @@ public class MessageService {
     @Transactional
     public MessageResponse saveMessage(User sender, SendMessageRequest request) {
         Chat chat = resolveChat(sender, request);
-
+        checkReplyTarget(sender, chat.getId(), request.getReplyToId());
         Message message = new Message();
         message.setChat(chat);
         message.setSender(sender);
         message.setContent(request.getContent().trim());
         String clientId = request.getClientId();
         message.setClientId(clientId == null || clientId.isBlank() ? null : clientId.trim());
+        message.setReplyToId(request.getReplyToId());
 
         Message response = messageRepository.save(message);
         List<ChatMember> toRestore = chatMemberRepository.findByChatId(chat.getId()).stream()
