@@ -15,6 +15,8 @@ import ReplyQuote from '../components/ReplyQuote'
 import { useReplyOriginals } from '../hooks/useReplyOriginals'
 import { useSwipeReply } from '../hooks/useSwipeReply'
 
+const SCROLL_AWAY_PX = 200 // further than this from the bottom: show the arrow, stop auto-scroll
+
 export default function ChatWindow() {
     const { chatId, userId } = useParams()
     const location = useLocation()
@@ -73,6 +75,7 @@ export default function ChatWindow() {
     const [highlightId, setHighlightId] = useState<number | null>(null)
     const [loadingNewer, setLoadingNewer] = useState(false)
     const [showDown, setShowDown] = useState(false) // scrolled away from the bottom
+    const nearBottom = useRef(true)
     const jumpTarget = useRef<number | null>(null)
 
     const setHasNewer = (v: boolean) => {
@@ -88,6 +91,7 @@ export default function ChatWindow() {
         setMissedCount(0)
         setHighlightId(null)
         setShowDown(false)
+        nearBottom.current = true
     }, [chatId])
 
     const removeTyping = useCallback((userId: number) => {
@@ -303,6 +307,7 @@ export default function ChatWindow() {
     const jumpToLatest = () => {
         getMessages(currentChatId)
             .then((data) => {
+                nearBottom.current = true
                 setMessages([...data].sort((a, b) => a.id - b.id))
                 setHasMore(data.length >= PAGE_SIZE)
                 setHasNewer(false)
@@ -332,7 +337,7 @@ export default function ChatWindow() {
             prevScrollHeight.current = null
         } else if (skipAutoScroll.current) {
             skipAutoScroll.current = false
-        } else {
+        } else if (nearBottom.current) {
             bottomRef.current?.scrollIntoView()
         }
     }, [messages, visiblePending.length])
@@ -375,6 +380,9 @@ export default function ChatWindow() {
                 if (msg.senderId === user?.userId) jumpToLatest()
                 else setMissedCount((c) => c + 1)
                 return
+            }
+            if (!nearBottom.current && msg.type !== 'SYSTEM' && msg.senderId !== user?.userId) {
+                setMissedCount((c) => c + 1) // reading older messages: count it for the arrow
             }
             setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]))
         })
@@ -503,6 +511,7 @@ export default function ChatWindow() {
 
         if (hasNewerRef.current) jumpToLatest() // you were reading an old part: go to the latest
         const clientId = crypto.randomUUID()
+        nearBottom.current = true // your own message always scrolls you down
         const replyToId = replyTo?.id
         setPending((prev) => [
             ...prev,
@@ -819,9 +828,12 @@ export default function ChatWindow() {
                 ref={listRef}
                 onScroll={(e) => {
                     const el = e.currentTarget
+                    const away = el.scrollHeight - el.scrollTop - el.clientHeight
+                    nearBottom.current = away <= SCROLL_AWAY_PX
+                    setShowDown(away > SCROLL_AWAY_PX)
+                    if (nearBottom.current && !hasNewerRef.current) setMissedCount(0)
                     if (el.scrollTop < 80) loadOlder()
-                    if (el.scrollHeight - el.scrollTop - el.clientHeight < 80) loadNewer()
-                    setShowDown(el.scrollHeight - el.scrollTop - el.clientHeight > 300)
+                    if (away < 80) loadNewer()
                 }}
                 className="flex-1 overflow-y-auto bg-gray-100 p-4 space-y-2 [overflow-anchor:none]"
             >
