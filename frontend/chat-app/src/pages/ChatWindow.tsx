@@ -7,7 +7,7 @@ import type { Message, PendingMessage } from '../types/message'
 import { useSocket } from '../hooks/useSocket'
 import { blockUser, deleteChat, getMembers, getMyChats, setChatMuted, unblockUser } from '../api/chats'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react'
-import { getMessages, PAGE_SIZE, deleteMessages, editMessage } from '../api/messages'
+import { getMessages, PAGE_SIZE, deleteMessages, editMessage, getNewerMessages } from '../api/messages'
 import { formatChatTime, formatDayLabel, formatMessageTime, getDayKey, formatSystemMessage, isWithinEditWindow } from '../utils/chat'
 import type { UserSearchResult } from '../types/user'
 import ComposerStrip from '../components/ComposerStrip'
@@ -67,11 +67,25 @@ export default function ChatWindow() {
     const inputRef = useRef<HTMLTextAreaElement>(null)
     const [editing, setEditing] = useState<Message | null>(null)
     const [savingEdit, setSavingEdit] = useState(false)
+    const [hasNewer, setHasNewerState] = useState(false) // true while the list is a window, not the latest messages
+    const hasNewerRef = useRef(false)
+    const [missedCount, setMissedCount] = useState(0) // live messages not added while in a window
+    const [highlightId, setHighlightId] = useState<number | null>(null)
+    const [loadingNewer, setLoadingNewer] = useState(false)
+    const jumpTarget = useRef<number | null>(null)
+
+    const setHasNewer = (v: boolean) => {
+        hasNewerRef.current = v
+        setHasNewerState(v)
+    }
 
     useEffect(() => {
         setReplyTo(null)
         setEditing(null)
         setText('')
+        setHasNewer(false)
+        setMissedCount(0)
+        setHighlightId(null)
     }, [chatId])
 
     const removeTyping = useCallback((userId: number) => {
@@ -182,7 +196,7 @@ export default function ChatWindow() {
     }, [chatId])
 
     useEffect(() => {
-        if (!connected || isDraft) return
+        if (!connected || isDraft || hasNewerRef.current) return
 
         getMessages(currentChatId)
             .then((data) => {
@@ -237,6 +251,64 @@ export default function ChatWindow() {
             .finally(() => setLoadingOlder(false))
     }
 
+    const scrollToMessage = (id: number) => {
+        listRef.current?.querySelector(`[data-msg-id="${id}"]`)?.scrollIntoView({ block: 'center' })
+        setHighlightId(id)
+        setTimeout(() => setHighlightId((cur) => (cur === id ? null : cur)), 1500)
+    }
+
+    // tap on a quote: scroll if loaded, else load only a window around the original
+    const jumpToMessage = async (id: number) => {
+        if (messages.some((m) => m.id === id)) {
+            scrollToMessage(id)
+            return
+        }
+        try {
+            const [older, newer] = await Promise.all([
+                getMessages(currentChatId, id + 1), // the original and the messages before it
+                getNewerMessages(currentChatId, id),
+            ])
+            if (!older.some((m) => m.id === id)) return // deleted just now
+            jumpTarget.current = id
+            setMessages([...older, ...newer].sort((a, b) => a.id - b.id))
+            setHasMore(older.length >= PAGE_SIZE)
+            setHasNewer(newer.length >= PAGE_SIZE)
+            setMissedCount(0)
+        } catch (err) {
+            setError(getErrorMessage(err))
+        }
+    }
+
+    // scrolled to the end of a window: load the next newer page
+    const loadNewer = () => {
+        if (loadingNewer || !hasNewer || messages.length === 0) return
+
+        setLoadingNewer(true)
+        getNewerMessages(currentChatId, messages[messages.length - 1].id)
+            .then((data) => {
+                skipAutoScroll.current = true // keep the screen where it is
+                setMessages((prev) => {
+                    const known = new Set(prev.map((m) => m.id))
+                    return [...prev, ...data.filter((m) => !known.has(m.id))].sort((a, b) => a.id - b.id)
+                })
+                setHasNewer(data.length >= PAGE_SIZE)
+            })
+            .catch((err) => setError(getErrorMessage(err)))
+            .finally(() => setLoadingNewer(false))
+    }
+
+    // drop the window and show only the latest page
+    const jumpToLatest = () => {
+        getMessages(currentChatId)
+            .then((data) => {
+                setMessages([...data].sort((a, b) => a.id - b.id))
+                setHasMore(data.length >= PAGE_SIZE)
+                setHasNewer(false)
+                setMissedCount(0)
+            })
+            .catch((err) => setError(getErrorMessage(err)))
+    }
+
     const visiblePending = pending.filter((p) => p.chatId === currentChatId)
 
 
@@ -244,7 +316,11 @@ export default function ChatWindow() {
         const list = listRef.current
         if (!list) return
 
-        if (prevScrollHeight.current !== null) {
+        if (jumpTarget.current !== null) {
+            const id = jumpTarget.current
+            jumpTarget.current = null
+            scrollToMessage(id)
+        } else if (prevScrollHeight.current !== null) {
             list.scrollTop += list.scrollHeight - prevScrollHeight.current
             prevScrollHeight.current = null
         } else if (skipAutoScroll.current) {
@@ -287,6 +363,12 @@ export default function ChatWindow() {
             }
             removeTyping(msg.senderId)
             if (msg.clientId) settlePending(msg.clientId)
+            if (hasNewerRef.current) {
+                // not at the latest messages: adding this would leave a gap
+                if (msg.senderId === user?.userId) jumpToLatest()
+                else setMissedCount((c) => c + 1)
+                return
+            }
             setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]))
         })
 
@@ -412,6 +494,7 @@ export default function ChatWindow() {
             return
         }
 
+        if (hasNewerRef.current) jumpToLatest() // you were reading an old part: go to the latest
         const clientId = crypto.randomUUID()
         const replyToId = replyTo?.id
         setPending((prev) => [
@@ -728,7 +811,9 @@ export default function ChatWindow() {
             <div
                 ref={listRef}
                 onScroll={(e) => {
-                    if (e.currentTarget.scrollTop < 80) loadOlder()
+                    const el = e.currentTarget
+                    if (el.scrollTop < 80) loadOlder()
+                    if (el.scrollHeight - el.scrollTop - el.clientHeight < 80) loadNewer()
                 }}
                 className="flex-1 overflow-y-auto bg-gray-100 p-4 space-y-2 [overflow-anchor:none]"
             >
@@ -762,7 +847,8 @@ export default function ChatWindow() {
                             ) : (
                                 <div
                                     {...swipeHandlers(m)}
-                                    className={`touch-pan-y  flex ${mine ? 'justify-end' : 'justify-start'} ${isSelected ? 'bg-blue-100 -mx-4 px-4 py-1' : ''}`}
+                                    data-msg-id={m.id}
+                                    className={`touch-pan-y  flex ${mine ? 'justify-end' : 'justify-start'} ${isSelected ? 'bg-blue-100 -mx-4 px-4 py-1' : ''}  ${highlightId === m.id ? 'bg-yellow-100 -mx-4 px-4 py-1' : ''}`}
                                 >
                                     <div
 
@@ -780,7 +866,7 @@ export default function ChatWindow() {
                                         {isGroup && !mine && (
                                             <p className="text-xs font-semibold text-blue-600">{m.senderUsername}</p>
                                         )}
-                                        {m.replyToId && <ReplyQuote original={getOriginal(m.replyToId)} mine={mine} />}
+                                        {m.replyToId && <ReplyQuote original={getOriginal(m.replyToId)} mine={mine} onClick={!selecting && getOriginal(m.replyToId) ? () => { if (!longPressed.current) jumpToMessage(m.replyToId!) } : undefined} />}
                                         <div className="flex flex-wrap items-end justify-end gap-x-2">
                                             <p className="mr-auto min-w-0 whitespace-pre-wrap break-words">{m.content}</p>
                                             <p className={`text-[10px] ${mine ? 'text-blue-100' : 'text-gray-400'}`}>
@@ -826,6 +912,16 @@ export default function ChatWindow() {
                 ))}
                 <div ref={bottomRef} />
             </div>
+            {hasNewer && (
+                <button
+                    onClick={jumpToLatest}
+                    aria-label="Go to latest messages"
+                    className="fixed bottom-24 right-4 z-10 flex h-10 min-w-10 items-center justify-center rounded-full bg-white px-3 shadow-lg ring-1 ring-black/10 cursor-pointer"
+                >
+                    &#8595;
+                    {missedCount > 0 && <span className="ml-1 text-xs font-semibold text-blue-600">{missedCount}</span>}
+                </button>
+            )}
             {replyTo && !readOnly && !blockedByMe && (
                 <ComposerStrip
                     title={`Replying to ${replyTo.senderId === user?.userId ? 'yourself' : replyTo.senderUsername}`}
