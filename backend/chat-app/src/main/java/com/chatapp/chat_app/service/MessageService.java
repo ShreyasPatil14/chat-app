@@ -120,6 +120,22 @@ public class MessageService {
                 .toList();
     }
 
+    // messages after a given id, oldest first (used after jumping to an old message)
+    @Transactional(readOnly = true)
+    public List<MessageResponse> getNewerMessages(User currentUser, Long chatId, Long after, int limit) {
+        ChatMember member = chatMemberRepository.findByChatIdAndUserId(chatId, currentUser.getId())
+                .orElseThrow(() -> new IllegalArgumentException("You are not a member of this chat"));
+
+        long from = Math.max(after, member.visibleAfterId());
+        int size = Math.max(1, Math.min(limit, 50));
+        return messageRepository
+                .findByChatIdAndIdGreaterThanAndIdLessThanOrderByIdAsc(
+                        chatId, from, member.visibleBeforeId(), PageRequest.of(0, size))
+                .stream()
+                .map(MessageResponse::from)
+                .toList();
+    }
+
     // one message for a reply quote; empty if deleted or not visible to this user
     @Transactional(readOnly = true)
     public Optional<MessageResponse> getMessage(User currentUser, Long chatId, Long messageId) {
