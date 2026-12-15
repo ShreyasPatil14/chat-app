@@ -72,6 +72,7 @@ export default function ChatWindow() {
     const [missedCount, setMissedCount] = useState(0) // live messages not added while in a window
     const [highlightId, setHighlightId] = useState<number | null>(null)
     const [loadingNewer, setLoadingNewer] = useState(false)
+    const [showDown, setShowDown] = useState(false) // scrolled away from the bottom
     const jumpTarget = useRef<number | null>(null)
 
     const setHasNewer = (v: boolean) => {
@@ -86,6 +87,7 @@ export default function ChatWindow() {
         setHasNewer(false)
         setMissedCount(0)
         setHighlightId(null)
+        setShowDown(false)
     }, [chatId])
 
     const removeTyping = useCallback((userId: number) => {
@@ -307,6 +309,11 @@ export default function ChatWindow() {
                 setMissedCount(0)
             })
             .catch((err) => setError(getErrorMessage(err)))
+    }
+
+    const handleDownArrow = () => {
+        if (hasNewer) jumpToLatest()
+        else bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
     }
 
     const visiblePending = pending.filter((p) => p.chatId === currentChatId)
@@ -814,6 +821,7 @@ export default function ChatWindow() {
                     const el = e.currentTarget
                     if (el.scrollTop < 80) loadOlder()
                     if (el.scrollHeight - el.scrollTop - el.clientHeight < 80) loadNewer()
+                    setShowDown(el.scrollHeight - el.scrollTop - el.clientHeight > 300)
                 }}
                 className="flex-1 overflow-y-auto bg-gray-100 p-4 space-y-2 [overflow-anchor:none]"
             >
@@ -912,9 +920,9 @@ export default function ChatWindow() {
                 ))}
                 <div ref={bottomRef} />
             </div>
-            {hasNewer && (
+            {(hasNewer || showDown) && (
                 <button
-                    onClick={jumpToLatest}
+                    onClick={handleDownArrow}
                     aria-label="Go to latest messages"
                     className="fixed bottom-24 right-4 z-10 flex h-10 min-w-10 items-center justify-center rounded-full bg-white px-3 shadow-lg ring-1 ring-black/10 cursor-pointer"
                 >
