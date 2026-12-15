@@ -22,8 +22,12 @@ public class MessageController {
             @AuthenticationPrincipal User user,
             @PathVariable Long chatId,
             @RequestParam(required = false) Long before,
+            @RequestParam(required = false) Long after,
             @RequestParam(defaultValue = "30") int limit
     ) {
+        if (after != null) {
+            return ResponseEntity.ok(messageService.getNewerMessages(user, chatId, after, limit));
+        }
         return ResponseEntity.ok(messageService.getMessages(user, chatId, before, limit));
     }
 
