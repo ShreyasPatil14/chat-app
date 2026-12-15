@@ -733,7 +733,7 @@ export default function ChatWindow() {
     return (
         <div className="h-screen flex flex-col">
             {selecting ? (
-                <header className="flex items-center gap-3 px-4 py-3 border-b bg-blue-50">
+                <header className="flex h-16 shrink-0 items-center gap-3 border-b bg-blue-50 px-4">
                     <button
                         onClick={clearSelection}
                         aria-label="Cancel selection"
@@ -770,7 +770,7 @@ export default function ChatWindow() {
                     </div>
                 </header>
             ) : (
-                <header className="flex items-center gap-3 px-4 py-3 border-b">
+                <header className="flex h-16 shrink-0 items-center gap-3 border-b px-4">
                     <button onClick={() => navigate('/')} className="text-xl text-gray-600">
                         &larr;
                     </button>
