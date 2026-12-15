@@ -732,7 +732,7 @@ export default function ChatWindow() {
 
     return (
         <div className="h-screen flex flex-col">
-            <header className="flex h-[65px] shrink-0 flex-col gradient-bg">
+            <header className={`flex h-[65px] shrink-0 flex-col ${selected.length > 0 ? 'bg-blue-200' : 'gradient-bg'}`}>
                 {selecting ? (
                     <header className="flex h-16 shrink-0 items-center gap-3 bg-blue-50 px-4">
                         <button
@@ -982,6 +982,8 @@ export default function ChatWindow() {
                 <form onSubmit={handleSend} className="flex items-end gap-2 bg-gray-100 p-3">
                     <textarea
                         ref={inputRef}
+                        onFocus={clearSelection}
+                        onPointerDown={clearSelection}
                         value={text}
                         onChange={(e) => handleTextChange(e.target.value)}
                         onKeyDown={(e) => {
@@ -998,7 +1000,7 @@ export default function ChatWindow() {
                     <button
                         type="submit"
                         disabled={!text.trim()}
-                        className="bg-blue-600 text-white rounded-lg px-4 py-2 font-medium hover:bg-blue-700 disabled:opacity-50"
+                        className="bg-blue-600 text-white rounded-full px-4 py-2 font-medium hover:bg-blue-700 disabled:opacity-50"
                     >
                         {editing ? (savingEdit ? 'Saving...' : 'Save') : 'Send'}
                     </button>
