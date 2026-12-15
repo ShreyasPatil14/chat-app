@@ -74,6 +74,7 @@ export default function ChatWindow() {
     const hasNewerRef = useRef(false)
     const [missedCount, setMissedCount] = useState(0) // live messages not added while in a window
     const [highlightId, setHighlightId] = useState<number | null>(null)
+    const [fadingId, setFadingId] = useState<number | null>(null)
     const [loadingNewer, setLoadingNewer] = useState(false)
     const [showDown, setShowDown] = useState(false) // scrolled away from the bottom
     const nearBottom = useRef(true)
@@ -260,8 +261,14 @@ export default function ChatWindow() {
 
     const scrollToMessage = (id: number) => {
         listRef.current?.querySelector(`[data-msg-id="${id}"]`)?.scrollIntoView({ block: 'center' })
+        setFadingId(null)
         setHighlightId(id)
-        setTimeout(() => setHighlightId((cur) => (cur === id ? null : cur)), 2000)
+        setTimeout(() => {
+            // the color goes away and the slow fade starts in the same render
+            setHighlightId((cur) => (cur === id ? null : cur))
+            setFadingId(id)
+            setTimeout(() => setFadingId((cur) => (cur === id ? null : cur)), 1600)
+        }, 1500)
     }
 
     // tap on a quote: scroll if loaded, else load only a window around the original
@@ -869,7 +876,14 @@ export default function ChatWindow() {
                                 <div
                                     {...swipeHandlers(m)}
                                     data-msg-id={m.id}
-                                    className={`touch-pan-y flex -mx-4 px-4 ${mine ? 'justify-end' : 'justify-start'} ${isSelected ? 'bg-blue-100 py-1' : highlightId === m.id ? 'bg-blue-200' : 'bg-transparent transition-colors duration-[1500ms]'}`}
+                                    className={`touch-pan-y flex -mx-4 px-4 ${mine ? 'justify-end' : 'justify-start'} ${isSelected
+                                        ? 'bg-blue-100'
+                                        : highlightId === m.id
+                                            ? 'bg-violet-100'
+                                            : fadingId === m.id
+                                                ? 'bg-transparent transition-colors duration-[1500ms]'
+                                                : 'bg-transparent'
+                                        }`}
                                 >
                                     <div
 
