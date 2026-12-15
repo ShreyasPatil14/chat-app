@@ -10,7 +10,7 @@
 }
 
 .gradient-bg{
-  background: linear-gradient(120deg, rgb(215, 0, 215), rgb(0, 0, 173));
+  background: linear-gradient(120deg, rgb(255, 0, 255), rgb(0, 0, 255));
 }
 
 @keyframes gradient-animation {
