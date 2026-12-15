@@ -979,7 +979,7 @@ export default function ChatWindow() {
                     </button>
                 </div>
             ) : (
-                <form onSubmit={handleSend} className="flex items-end gap-2 border-t p-3">
+                <form onSubmit={handleSend} className="flex items-end gap-2 bg-gray-100 p-3">
                     <textarea
                         ref={inputRef}
                         value={text}
@@ -993,7 +993,7 @@ export default function ChatWindow() {
                         rows={1}
                         maxLength={2000}
                         placeholder="Type a message"
-                        className="flex-1 resize-none field-sizing-content max-h-32 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="flex-1 resize-none field-sizing-content max-h-32 border border-gray-300 rounded-full px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                     <button
                         type="submit"
