@@ -13,7 +13,7 @@ export default function DownButton({ visible, count, onClick }: { visible: boole
             className={`fixed bottom-24 right-4 z-10 flex h-10 min-w-10 items-center justify-center rounded-full px-3 shadow-lg ring-1 ring-black/10 transition-all duration-200 cursor-pointer ${visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'
                 } ${unread ? 'bg-blue-600 text-white' : 'bg-white text-gray-700'}`}
         >
-            <span className="text-lg leading-none">&#8595;</span>
+            <span className="text-lg leading-none user-select-none">&#8595;</span>
             <span
                 key={count}
                 className={`overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-200 ${unread ? 'ml-1.5 max-w-24 opacity-100 [animation:pop_250ms_ease-out]' : 'ml-0 max-w-0 opacity-0'
