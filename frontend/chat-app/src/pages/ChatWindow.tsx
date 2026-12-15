@@ -256,7 +256,7 @@ export default function ChatWindow() {
     const scrollToMessage = (id: number) => {
         listRef.current?.querySelector(`[data-msg-id="${id}"]`)?.scrollIntoView({ block: 'center' })
         setHighlightId(id)
-        setTimeout(() => setHighlightId((cur) => (cur === id ? null : cur)), 1500)
+        setTimeout(() => setHighlightId((cur) => (cur === id ? null : cur)), 2000)
     }
 
     // tap on a quote: scroll if loaded, else load only a window around the original
@@ -856,7 +856,7 @@ export default function ChatWindow() {
                                 <div
                                     {...swipeHandlers(m)}
                                     data-msg-id={m.id}
-                                    className={`touch-pan-y  flex ${mine ? 'justify-end' : 'justify-start'} ${isSelected ? 'bg-blue-100 -mx-4 px-4 py-1' : ''}  ${highlightId === m.id ? 'bg-yellow-100 -mx-4 px-4 py-1' : ''}`}
+                                    className={`touch-pan-y  flex ${mine ? 'justify-end' : 'justify-start'} ${isSelected ? 'bg-blue-100 -mx-4 px-4 py-1' : ''}  ${highlightId === m.id ? 'bg-blue-100 -mx-4 px-4 py-1' : ''}`}
                                 >
                                     <div
 
