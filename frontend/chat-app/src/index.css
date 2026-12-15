@@ -9,6 +9,10 @@
   color: transparent;
 }
 
+.gradient-bg{
+  background: linear-gradient(120deg, rgb(215, 0, 215), rgb(0, 0, 173));
+}
+
 @keyframes gradient-animation {
   from { background-position: 100% 100%; }
   to   { background-position: 0% 0%; }
