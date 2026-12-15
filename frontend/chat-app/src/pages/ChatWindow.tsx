@@ -856,7 +856,7 @@ export default function ChatWindow() {
                                 <div
                                     {...swipeHandlers(m)}
                                     data-msg-id={m.id}
-                                    className={`touch-pan-y  flex ${mine ? 'justify-end' : 'justify-start'} ${isSelected ? 'bg-blue-100 -mx-4 px-4 py-1' : ''}  ${highlightId === m.id ? 'bg-blue-100 -mx-4 px-4 py-1' : ''}`}
+                                    className={`touch-pan-y flex -mx-4 px-4 transition-colors duration-[1500ms] ${mine ? 'justify-end' : 'justify-start'} ${isSelected ? 'bg-blue-100 py-1' : highlightId === m.id ? 'bg-blue-200' : 'bg-transparent'}`}
                                 >
                                     <div
 
