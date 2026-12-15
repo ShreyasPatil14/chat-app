@@ -35,3 +35,8 @@ export const editMessage = (
   api
     .post<Message>("/api/messages/edit", { chatId, messageId, content })
     .then((res) => res.data);
+
+export const getNewerMessages = (chatId: number, after: number, limit = PAGE_SIZE) =>
+  api
+    .get<Message[]>(`/api/chats/${chatId}/messages`, { params: { after, limit } })
+    .then((res) => res.data)
