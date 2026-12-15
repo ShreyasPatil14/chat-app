@@ -14,6 +14,7 @@ import ComposerStrip from '../components/ComposerStrip'
 import ReplyQuote from '../components/ReplyQuote'
 import { useReplyOriginals } from '../hooks/useReplyOriginals'
 import { useSwipeReply } from '../hooks/useSwipeReply'
+import DownButton from '../components/DownButton'
 
 const SCROLL_AWAY_PX = 200 // further than this from the bottom: show the arrow, stop auto-scroll
 
@@ -932,16 +933,7 @@ export default function ChatWindow() {
                 ))}
                 <div ref={bottomRef} />
             </div>
-            {(hasNewer || showDown) && (
-                <button
-                    onClick={handleDownArrow}
-                    aria-label="Go to latest messages"
-                    className="fixed bottom-24 right-4 z-10 flex h-10 min-w-10 items-center justify-center rounded-full bg-white px-3 shadow-lg ring-1 ring-black/10 cursor-pointer"
-                >
-                    &#8595;
-                    {missedCount > 0 && <span className="ml-1 text-xs font-semibold text-blue-600">{missedCount}</span>}
-                </button>
-            )}
+            <DownButton visible={hasNewer || showDown} count={missedCount} onClick={handleDownArrow} />
             {replyTo && !readOnly && !blockedByMe && (
                 <ComposerStrip
                     title={`Replying to ${replyTo.senderId === user?.userId ? 'yourself' : replyTo.senderUsername}`}
