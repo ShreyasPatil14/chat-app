@@ -732,105 +732,107 @@ export default function ChatWindow() {
 
     return (
         <div className="h-screen flex flex-col">
-            {selecting ? (
-                <header className="flex h-16 shrink-0 items-center gap-3 border-b bg-blue-50 px-4">
-                    <button
-                        onClick={clearSelection}
-                        aria-label="Cancel selection"
-                        className="text-xl text-gray-600 cursor-pointer"
-                    >
-                        &#10005;
-                    </button>
-                    <p className="font-medium">{selected.length} selected</p>
-                    <div className="ml-auto flex items-center gap-4">
-                        {selected.length === 1 && !readOnly && !blockedByMe && (
-                            <button onClick={handleReply} className="font-medium text-blue-600 cursor-pointer">
-                                Reply
-                            </button>
-                        )}
-                        {canEdit && (
-                            <button onClick={handleEdit} className="font-medium text-blue-600 cursor-pointer">
-                                Edit
-                            </button>
-                        )}
-                        {selected.length === 1 && (
-                            <button onClick={handleCopy} className="font-medium text-blue-600 cursor-pointer">
-                                {copied ? 'Copied' : 'Copy'}
-                            </button>
-                        )}
-                        {selectionMine && !readOnly && (
-                            <button
-                                onClick={handleDeleteSelected}
-                                disabled={deletingMessages}
-                                className="font-medium text-red-600 cursor-pointer disabled:opacity-50"
-                            >
-                                {deletingMessages ? 'Deleting...' : 'Delete'}
-                            </button>
-                        )}
-                    </div>
-                </header>
-            ) : (
-                <header className="flex h-16 shrink-0 items-center gap-3 border-b px-4">
-                    <button onClick={() => navigate('/')} className="text-xl text-gray-600">
-                        &larr;
-                    </button>
-                    <button
-                        onClick={() => navigate(`/chats/${chatId}/info`, { state: { chat } })}
-                        disabled={!isGroup || readOnly}
-                        className={`flex items-center gap-3 min-w-0 text-left ${isGroup && !readOnly ? 'cursor-pointer' : 'cursor-default'}`}
-                    >
-                        <Avatar name={name} />
-                        <div className="min-w-0">
-                            <p className="font-medium truncate">{name}</p>
-                            {(typingText || status) && (
-                                <p className={'text-xs truncate text-gray-500'}>
-                                    {typingText || status}
-                                </p>
+            <header className="flex h-16.5 shrink-0 flex-col gradient-bg">
+                {selecting ? (
+                    <header className="flex h-16 shrink-0 items-center gap-3 bg-blue-50 px-4">
+                        <button
+                            onClick={clearSelection}
+                            aria-label="Cancel selection"
+                            className="text-xl text-gray-600 cursor-pointer"
+                        >
+                            &#10005;
+                        </button>
+                        <p className="font-medium">{selected.length} selected</p>
+                        <div className="ml-auto flex items-center gap-4">
+                            {selected.length === 1 && !readOnly && !blockedByMe && (
+                                <button onClick={handleReply} className="font-medium text-blue-600 cursor-pointer">
+                                    Reply
+                                </button>
+                            )}
+                            {canEdit && (
+                                <button onClick={handleEdit} className="font-medium text-blue-600 cursor-pointer">
+                                    Edit
+                                </button>
+                            )}
+                            {selected.length === 1 && (
+                                <button onClick={handleCopy} className="font-medium text-blue-600 cursor-pointer">
+                                    {copied ? 'Copied' : 'Copy'}
+                                </button>
+                            )}
+                            {selectionMine && !readOnly && (
+                                <button
+                                    onClick={handleDeleteSelected}
+                                    disabled={deletingMessages}
+                                    className="font-medium text-red-600 cursor-pointer disabled:opacity-50"
+                                >
+                                    {deletingMessages ? 'Deleting...' : 'Delete'}
+                                </button>
                             )}
                         </div>
-                    </button>
-                    {chat && !readOnly && (
-                        <div className="relative ml-auto">
-                            <button
-                                onClick={() => setMenuOpen(!menuOpen)}
-                                aria-label="Menu"
-                                className="px-2 text-xl text-gray-600 cursor-pointer"
-                            >
-                                &#8942;
-                            </button>
-                            {menuOpen && (
-                                <>
-                                    <div className="fixed inset-0" onClick={() => setMenuOpen(false)} />
-                                    <div className="absolute right-0 top-full mt-1 z-10 bg-white rounded-lg shadow-lg border overflow-hidden">
-                                        <button
-                                            onClick={handleToggleMute}
-                                            className="block w-full whitespace-nowrap text-left px-4 py-3 hover:bg-gray-100 cursor-pointer"
-                                        >
-                                            {muted ? 'Unmute notifications' : 'Mute notifications'}
-                                        </button>
-                                        {chat.type === 'DIRECT' && (
+                    </header>
+                ) : (
+                    <header className="flex h-16 shrink-0 items-center gap-3 bg-white px-4">
+                        <button onClick={() => navigate('/')} className="text-xl text-gray-600">
+                            &larr;
+                        </button>
+                        <button
+                            onClick={() => navigate(`/chats/${chatId}/info`, { state: { chat } })}
+                            disabled={!isGroup || readOnly}
+                            className={`flex items-center gap-3 min-w-0 text-left ${isGroup && !readOnly ? 'cursor-pointer' : 'cursor-default'}`}
+                        >
+                            <Avatar name={name} />
+                            <div className="min-w-0">
+                                <p className="font-medium truncate">{name}</p>
+                                {(typingText || status) && (
+                                    <p className={'text-xs truncate text-gray-500'}>
+                                        {typingText || status}
+                                    </p>
+                                )}
+                            </div>
+                        </button>
+                        {chat && !readOnly && (
+                            <div className="relative ml-auto">
+                                <button
+                                    onClick={() => setMenuOpen(!menuOpen)}
+                                    aria-label="Menu"
+                                    className="px-2 text-xl text-gray-600 cursor-pointer"
+                                >
+                                    &#8942;
+                                </button>
+                                {menuOpen && (
+                                    <>
+                                        <div className="fixed inset-0" onClick={() => setMenuOpen(false)} />
+                                        <div className="absolute right-0 top-full mt-1 z-10 bg-white rounded-lg shadow-lg border overflow-hidden">
                                             <button
-                                                onClick={handleToggleBlock}
+                                                onClick={handleToggleMute}
                                                 className="block w-full whitespace-nowrap text-left px-4 py-3 hover:bg-gray-100 cursor-pointer"
                                             >
-                                                {blockedByMe ? 'Unblock user' : 'Block user'}
+                                                {muted ? 'Unmute notifications' : 'Mute notifications'}
                                             </button>
-                                        )}
-                                        {chat.type === 'DIRECT' && (
-                                            <button
-                                                onClick={handleDelete}
-                                                className="block w-full whitespace-nowrap text-left px-4 py-3 text-red-600 hover:bg-gray-100 cursor-pointer"
-                                            >
-                                                Delete chat
-                                            </button>
-                                        )}
-                                    </div>
-                                </>
-                            )}
-                        </div>
-                    )}
-                </header>
-            )}
+                                            {chat.type === 'DIRECT' && (
+                                                <button
+                                                    onClick={handleToggleBlock}
+                                                    className="block w-full whitespace-nowrap text-left px-4 py-3 hover:bg-gray-100 cursor-pointer"
+                                                >
+                                                    {blockedByMe ? 'Unblock user' : 'Block user'}
+                                                </button>
+                                            )}
+                                            {chat.type === 'DIRECT' && (
+                                                <button
+                                                    onClick={handleDelete}
+                                                    className="block w-full whitespace-nowrap text-left px-4 py-3 text-red-600 hover:bg-gray-100 cursor-pointer"
+                                                >
+                                                    Delete chat
+                                                </button>
+                                            )}
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                        )}
+                    </header>
+                )}
+            </header>
 
             <div
                 ref={listRef}
