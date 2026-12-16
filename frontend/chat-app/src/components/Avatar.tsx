@@ -4,7 +4,7 @@ export default function Avatar({ name, online = false }: { name: string; online?
   return (
     <div className="relative shrink-0">
       <div
-        className={`w-12 h-12 rounded-full flex items-center justify-center text-white font-semibold ${getAvatarColor(name)}`}
+        className={`w-12 h-12 select-none rounded-full flex items-center justify-center text-white font-semibold ${getAvatarColor(name)}`}
       >
         {getInitials(name)}
       </div>
