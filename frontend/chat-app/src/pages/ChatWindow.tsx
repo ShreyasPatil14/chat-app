@@ -81,6 +81,7 @@ export default function ChatWindow() {
     const jumpTarget = useRef<number | null>(null)
     const [unreadFromId, setUnreadFromId] = useState<number | null>(null) // "New messages" line goes above this message
     const unreadJump = useRef(false)
+    const openedChat = useRef<string | undefined>(undefined) // chat whose first load has finished
     const messagesRef = useRef<Message[]>([])
     messagesRef.current = messages
 
@@ -219,6 +220,7 @@ export default function ChatWindow() {
             setLoading(false)
             return
         }
+        openedChat.current = undefined
         let cancelled = false
         const open = async () => {
             try {
@@ -248,7 +250,10 @@ export default function ChatWindow() {
             } catch (err) {
                 if (!cancelled) setError(getErrorMessage(err))
             } finally {
-                if (!cancelled) setLoading(false)
+                if (!cancelled) {
+                    openedChat.current = chatId
+                    setLoading(false)
+                }
             }
         }
         open()
@@ -258,7 +263,7 @@ export default function ChatWindow() {
     }, [chatId])
 
     useEffect(() => {
-        if (!connected || isDraft || hasNewerRef.current) return
+        if (!connected || isDraft || hasNewerRef.current || openedChat.current !== chatId) return
 
         getMessages(currentChatId)
             .then((data) => {
