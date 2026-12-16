@@ -17,12 +17,10 @@ import com.chatapp.chat_app.model.MessageType;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-
+import com.chatapp.chat_app.dto.UnreadAnchorResponse;
 import java.time.Duration;
 import java.time.Instant;
-
 import com.chatapp.chat_app.dto.EditMessageRequest;
-
 import java.util.HashSet;
 import java.util.ArrayList;
 import java.util.List;
@@ -147,6 +145,28 @@ public class MessageService {
         return messageRepository.findById(messageId)
                 .filter(m -> m.getChat().getId().equals(chatId))
                 .map(MessageResponse::from);
+    }
+
+    // where unread starts for this user: only other people's text messages count
+    @Transactional(readOnly = true)
+    public UnreadAnchorResponse getUnreadAnchor(User currentUser, Long chatId) {
+        ChatMember member = chatMemberRepository.findByChatIdAndUserId(chatId, currentUser.getId())
+                .orElseThrow(() -> new IllegalArgumentException("You are not a member of this chat"));
+        if (!member.isActive()) return new UnreadAnchorResponse(null, 0);
+
+        long read = member.getLastReadMessageId() != null ? member.getLastReadMessageId() : 0L;
+        long after = Math.max(read, member.visibleAfterId());
+
+        Long firstUnreadId = messageRepository
+                .findFirstByChatIdAndIdGreaterThanAndSenderIdNotAndTypeOrderByIdAsc(
+                        chatId, after, currentUser.getId(), MessageType.TEXT)
+                .map(Message::getId)
+                .orElse(null);
+        if (firstUnreadId == null) return new UnreadAnchorResponse(null, 0);
+
+        long count = messageRepository.countByChatIdAndIdGreaterThanAndSenderIdNotAndType(
+                chatId, after, currentUser.getId(), MessageType.TEXT);
+        return new UnreadAnchorResponse(firstUnreadId, count);
     }
 
     // get new messages (undelivered) for a user:
