@@ -21,3 +21,8 @@ export interface PendingMessage {
   createdAt: string;
   status: "sending" | "failed";
 }
+
+export interface UnreadAnchor {
+  firstUnreadId: number | null
+  unreadCount: number
+}
