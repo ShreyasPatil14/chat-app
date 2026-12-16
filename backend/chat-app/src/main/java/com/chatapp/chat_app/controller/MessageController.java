@@ -11,6 +11,7 @@ import com.chatapp.chat_app.dto.DeleteMessagesRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import com.chatapp.chat_app.dto.EditMessageRequest;
+import com.chatapp.chat_app.dto.UnreadAnchorResponse;
 
 @RestController
 @RequiredArgsConstructor
@@ -38,6 +39,14 @@ public class MessageController {
             @PathVariable Long messageId
     ) {
         return ResponseEntity.of(messageService.getMessage(user, chatId, messageId));
+    }
+
+    @GetMapping("/api/chats/{chatId}/unread-anchor")
+    public ResponseEntity<UnreadAnchorResponse> getUnreadAnchor(
+            @AuthenticationPrincipal User user,
+            @PathVariable Long chatId
+    ) {
+        return ResponseEntity.ok(messageService.getUnreadAnchor(user, chatId));
     }
 
     @GetMapping("/api/messages/sync")
