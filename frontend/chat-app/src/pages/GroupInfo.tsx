@@ -202,7 +202,7 @@ export default function GroupInfo() {
             </div>
           ) : (
             <>
-              <h2 className="mt-3 text-xl font-bold">{groupName}</h2>
+              <h2 className="mt-3 px-4 text-xl font-bold">{groupName}</h2>
               <p className="text-sm text-gray-500">{members.length} members</p>
               {details?.description && (
                 <p className="mt-2 px-6 text-center text-sm text-gray-700 whitespace-pre-wrap break-words">
