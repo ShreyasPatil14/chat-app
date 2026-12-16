@@ -154,11 +154,13 @@ export default function GroupInfo() {
 
   return (
     <div className="h-dvh flex flex-col">
-      <header className="flex items-center gap-3 px-4 py-3 border-b">
-        <button onClick={() => navigate(-1)} className="text-xl text-gray-600">
-          &larr;
-        </button>
-        <h1 className="text-lg font-medium">Group info</h1>
+      <header className="flex h-[65px] shrink-0 flex-col gradient-bg">
+        <header className="flex h-[64px] items-center bg-white gap-3 px-4 py-3">
+          <button onClick={() => navigate(-1)} className="text-xl text-gray-600">
+            &larr;
+          </button>
+          <h1 className="text-lg font-medium">Group info</h1>
+        </header>
       </header>
 
       <div className="flex-1 overflow-y-auto">
