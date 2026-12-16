@@ -795,7 +795,7 @@ export default function ChatWindow() {
 
 
     return (
-        <div className="h-screen flex flex-col">
+        <div className="h-dvh overflow-hidden flex flex-col">
             <header className={`flex h-[65px] shrink-0 flex-col ${selected.length > 0 ? 'bg-blue-200' : 'gradient-bg'}`}>
                 {selecting ? (
                     <header className="flex h-16 shrink-0 items-center gap-3 bg-blue-50 px-4">
