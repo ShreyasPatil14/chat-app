@@ -95,21 +95,21 @@ export default function NewGroup() {
       <form onSubmit={handleCreate} className="h-dvh flex flex-col">
         <header className="flex h-[65px] shrink-0 flex-col gradient-bg">
           <header className="flex items-center gap-3 px-4 py-3 h-[64px] bg-white">
-            <button type="button" onClick={handleBack} className="text-xl text-gray-600">
+            <button type="button" onClick={handleBack} className="text-xl text-gray-600 cursor-pointer">
               &larr;
             </button>
             <h1 className="flex-1 text-lg font-medium">Group name</h1>
             <button
               type="submit"
               disabled={!groupName.trim() || creating}
-              className="text-blue-600 font-medium disabled:opacity-40"
+              className={`text-blue-600 font-medium disabled:opacity-40 ${creating  || !groupName.trim()? 'cursor-not-allowed' : 'cursor-pointer'}`}
             >
               {creating ? 'Creating...' : 'Create'}
             </button>
           </header>
         </header>
 
-        <div className="p-3 border-b">
+        <div className="p-3 border-b border-blue-200">
           <input
             type="text"
             autoFocus
@@ -123,11 +123,11 @@ export default function NewGroup() {
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          <p className="px-4 py-2 text-sm text-gray-500">{selected.length} members</p>
+          <p className="px-4 py-2 text-sm text-gray-500 select-none">{selected.length} members</p>
           {selected.map((u) => (
             <div key={u.id} className="flex items-center gap-3 px-4 py-3">
               <Avatar name={u.username} />
-              <span className="font-medium">{u.username}</span>
+              <span className="font-medium select-none">{u.username}</span>
             </div>
           ))}
         </div>
@@ -146,7 +146,7 @@ export default function NewGroup() {
           <button
             onClick={() => setStep('name')}
             disabled={selected.length === 0}
-            className="text-blue-600 font-medium disabled:opacity-40 cursor-pointer"
+            className={`text-blue-600 font-medium disabled:opacity-40 ${selected.length === 0 ? 'cursor-not-allowed' : 'cursor-pointer'}`}
           >
             Next
           </button>
@@ -154,7 +154,7 @@ export default function NewGroup() {
       </header>
 
       {selected.length > 0 && (
-        <div className="flex flex-wrap gap-2 p-3 border-b">
+        <div className="flex flex-wrap gap-2 p-3 border-b border-pink-200">
           {selected.map((u) => (
             <span
               key={u.id}
@@ -169,7 +169,7 @@ export default function NewGroup() {
         </div>
       )}
 
-      <div className="p-3 border-b">
+      <div className="p-3 ">
         <input
           type="text"
           autoFocus
