@@ -81,6 +81,8 @@ export default function ChatWindow() {
     const jumpTarget = useRef<number | null>(null)
     const [unreadFromId, setUnreadFromId] = useState<number | null>(null) // "New messages" line goes above this message
     const unreadJump = useRef(false)
+    const messagesRef = useRef<Message[]>([])
+    messagesRef.current = messages
 
     const setHasNewer = (v: boolean) => {
         hasNewerRef.current = v
@@ -97,6 +99,7 @@ export default function ChatWindow() {
         setShowDown(false)
         nearBottom.current = true
         setUnreadFromId(null)
+        lastReadSent.current = 0
     }, [chatId])
 
     const removeTyping = useCallback((userId: number) => {
@@ -179,18 +182,37 @@ export default function ChatWindow() {
         return () => document.removeEventListener('visibilitychange', onChange)
     }, [])
 
+    // mark as read only what is actually on screen
     useEffect(() => {
-        if (!client || !connected || !visible || messages.length === 0 || hasNewer) return
+        const list = listRef.current
+        if (!list || !client || !connected || !visible || isDraft || readOnly || messages.length === 0) return
 
-        const latestId = messages[messages.length - 1].id
-        if (latestId <= lastReadSent.current) return
+        const observer = new IntersectionObserver(
+            (entries) => {
+                let top = 0
+                entries.forEach((e) => {
+                    const seen = e.isIntersecting && (e.intersectionRatio >= 0.5 || e.intersectionRect.height >= 120)
+                    if (seen) top = Math.max(top, Number((e.target as HTMLElement).dataset.msgId))
+                })
+                const prev = lastReadSent.current
+                if (top <= prev) return
 
-        lastReadSent.current = latestId
-        client.publish({
-            destination: '/app/chat.read',
-            body: JSON.stringify({ chatId: currentChatId, messageId: latestId }),
-        })
-    }, [client, connected, visible, messages, chatId, hasNewer])
+                lastReadSent.current = top
+                // unread messages of other people that just came into view
+                const newlySeen = messagesRef.current.filter(
+                    (m) => m.id > prev && m.id <= top && m.type === 'TEXT' && m.senderId !== user?.userId,
+                ).length
+                if (newlySeen > 0) setMissedCount((c) => Math.max(0, c - newlySeen))
+                client.publish({
+                    destination: '/app/chat.read',
+                    body: JSON.stringify({ chatId: currentChatId, messageId: top }),
+                })
+            },
+            { root: list, threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] },
+        )
+        list.querySelectorAll('[data-msg-id]').forEach((el) => observer.observe(el))
+        return () => observer.disconnect()
+    }, [client, connected, visible, messages, chatId, readOnly, user?.userId])
 
     useEffect(() => {
         if (isDraft) {
@@ -215,6 +237,8 @@ export default function ChatWindow() {
                     setHasMore(older.length >= PAGE_SIZE)
                     setHasNewer(newer.length >= PAGE_SIZE)
                     setUnreadFromId(first)
+                    lastReadSent.current = first - 1 // everything before the first unread is already read
+                    setMissedCount(anchor?.unreadCount ?? 0)
                 } else {
                     const data = await getMessages(currentChatId)
                     if (cancelled) return
@@ -319,7 +343,6 @@ export default function ChatWindow() {
             setMessages([...older, ...newer].sort((a, b) => a.id - b.id))
             setHasMore(older.length >= PAGE_SIZE)
             setHasNewer(newer.length >= PAGE_SIZE)
-            setMissedCount(0)
         } catch (err) {
             setError(getErrorMessage(err))
         }
@@ -420,14 +443,13 @@ export default function ChatWindow() {
             }
             removeTyping(msg.senderId)
             if (msg.clientId) settlePending(msg.clientId)
+            if (msg.type !== 'SYSTEM' && msg.senderId !== user?.userId) {
+                setMissedCount((c) => c + 1) // unread until it is seen on screen
+            }
             if (hasNewerRef.current) {
                 // not at the latest messages: adding this would leave a gap
                 if (msg.senderId === user?.userId) jumpToLatest()
-                else setMissedCount((c) => c + 1)
                 return
-            }
-            if (!nearBottom.current && msg.type !== 'SYSTEM' && msg.senderId !== user?.userId) {
-                setMissedCount((c) => c + 1) // reading older messages: count it for the arrow
             }
             setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]))
         })
@@ -878,7 +900,6 @@ export default function ChatWindow() {
                     const away = el.scrollHeight - el.scrollTop - el.clientHeight
                     nearBottom.current = away <= SCROLL_AWAY_PX
                     setShowDown(away > SCROLL_AWAY_PX)
-                    if (nearBottom.current && !hasNewerRef.current) setMissedCount(0)
                     if (el.scrollTop < 80) loadOlder()
                     if (away < 80) loadNewer()
                 }}
@@ -913,7 +934,7 @@ export default function ChatWindow() {
                                 </div>
                             )}
                             {m.type === 'SYSTEM' ? (
-                                <div className="flex justify-center py-1">
+                                <div data-msg-id={m.id} className="flex justify-center py-1">
                                     <span className="bg-gray-200 text-gray-600 text-xs text-center rounded-full px-3 py-1">
                                         {formatSystemMessage(m.content, m.senderUsername, user?.username)}
                                     </span>
