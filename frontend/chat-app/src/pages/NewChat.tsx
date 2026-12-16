@@ -58,11 +58,13 @@ export default function NewChat() {
 
   return (
     <div className="h-dvh flex flex-col">
-      <header className="flex items-center gap-3 px-4 py-3 border-b">
-        <button onClick={() => navigate('/')} className="text-xl text-gray-600">
-          &larr;
-        </button>
-        <h1 className="text-lg font-medium">New chat</h1>
+      <header className="flex h-[65px] shrink-0 flex-col gradient-bg">
+        <header className="flex items-center h-[64px] bg-white gap-3 px-4 py-3">
+          <button onClick={() => navigate('/')} className="text-xl text-gray-600">
+            &larr;
+          </button>
+          <h1 className="text-lg font-medium">New chat</h1>
+        </header>
       </header>
 
       <div className="p-3 border-b">
