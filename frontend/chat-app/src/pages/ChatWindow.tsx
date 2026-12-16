@@ -7,7 +7,7 @@ import type { Message, PendingMessage } from '../types/message'
 import { useSocket } from '../hooks/useSocket'
 import { blockUser, deleteChat, getMembers, getMyChats, setChatMuted, unblockUser } from '../api/chats'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react'
-import { getMessages, PAGE_SIZE, deleteMessages, editMessage, getNewerMessages } from '../api/messages'
+import { getMessages, PAGE_SIZE, deleteMessages, editMessage, getNewerMessages, getUnreadAnchor } from '../api/messages'
 import { formatChatTime, formatDayLabel, formatMessageTime, getDayKey, formatSystemMessage, isWithinEditWindow } from '../utils/chat'
 import type { UserSearchResult } from '../types/user'
 import ComposerStrip from '../components/ComposerStrip'
@@ -79,6 +79,8 @@ export default function ChatWindow() {
     const [showDown, setShowDown] = useState(false) // scrolled away from the bottom
     const nearBottom = useRef(true)
     const jumpTarget = useRef<number | null>(null)
+    const [unreadFromId, setUnreadFromId] = useState<number | null>(null) // "New messages" line goes above this message
+    const unreadJump = useRef(false)
 
     const setHasNewer = (v: boolean) => {
         hasNewerRef.current = v
@@ -94,6 +96,7 @@ export default function ChatWindow() {
         setHighlightId(null)
         setShowDown(false)
         nearBottom.current = true
+        setUnreadFromId(null)
     }, [chatId])
 
     const removeTyping = useCallback((userId: number) => {
@@ -177,7 +180,7 @@ export default function ChatWindow() {
     }, [])
 
     useEffect(() => {
-        if (!client || !connected || !visible || messages.length === 0) return
+        if (!client || !connected || !visible || messages.length === 0 || hasNewer) return
 
         const latestId = messages[messages.length - 1].id
         if (latestId <= lastReadSent.current) return
@@ -187,20 +190,47 @@ export default function ChatWindow() {
             destination: '/app/chat.read',
             body: JSON.stringify({ chatId: currentChatId, messageId: latestId }),
         })
-    }, [client, connected, visible, messages, chatId])
+    }, [client, connected, visible, messages, chatId, hasNewer])
 
     useEffect(() => {
         if (isDraft) {
             setLoading(false)
             return
         }
-        getMessages(currentChatId)
-            .then((data) => {
-                setMessages([...data].sort((a, b) => a.id - b.id))
-                setHasMore(data.length >= PAGE_SIZE)
-            })
-            .catch((err) => setError(getErrorMessage(err)))
-            .finally(() => setLoading(false))
+        let cancelled = false
+        const open = async () => {
+            try {
+                const anchor = await getUnreadAnchor(currentChatId).catch(() => null)
+                const first = anchor?.firstUnreadId
+                if (first) {
+                    // unread messages: open a window that starts at the first unread
+                    const [older, newer] = await Promise.all([
+                        getMessages(currentChatId, first + 1),
+                        getNewerMessages(currentChatId, first),
+                    ])
+                    if (cancelled) return
+                    jumpTarget.current = first
+                    unreadJump.current = true
+                    setMessages([...older, ...newer].sort((a, b) => a.id - b.id))
+                    setHasMore(older.length >= PAGE_SIZE)
+                    setHasNewer(newer.length >= PAGE_SIZE)
+                    setUnreadFromId(first)
+                } else {
+                    const data = await getMessages(currentChatId)
+                    if (cancelled) return
+                    setMessages([...data].sort((a, b) => a.id - b.id))
+                    setHasMore(data.length >= PAGE_SIZE)
+                }
+            } catch (err) {
+                if (!cancelled) setError(getErrorMessage(err))
+            } finally {
+                if (!cancelled) setLoading(false)
+            }
+        }
+        open()
+        return () => {
+            cancelled = true
+        }
     }, [chatId])
 
     useEffect(() => {
@@ -208,7 +238,7 @@ export default function ChatWindow() {
 
         getMessages(currentChatId)
             .then((data) => {
-                if (data.length === 0) return
+                if (data.length === 0 || hasNewerRef.current) return
                 const oldest = Math.min(...data.map((m) => m.id))
                 const newest = Math.max(...data.map((m) => m.id))
 
@@ -259,8 +289,10 @@ export default function ChatWindow() {
             .finally(() => setLoadingOlder(false))
     }
 
-    const scrollToMessage = (id: number) => {
-        listRef.current?.querySelector(`[data-msg-id="${id}"]`)?.scrollIntoView({ block: 'center' })
+
+    const scrollToMessage = (id: number, block: ScrollLogicalPosition = 'center', highlight = true) => {
+        listRef.current?.querySelector(`[data-msg-id="${id}"]`)?.scrollIntoView({ block })
+        if (!highlight) return
         setFadingId(null)
         setHighlightId(id)
         setTimeout(() => {
@@ -339,7 +371,12 @@ export default function ChatWindow() {
         if (jumpTarget.current !== null) {
             const id = jumpTarget.current
             jumpTarget.current = null
-            scrollToMessage(id)
+            if (unreadJump.current) {
+                unreadJump.current = false
+                scrollToMessage(id, 'start', false) // line at the top, no highlight
+            } else {
+                scrollToMessage(id)
+            }
         } else if (prevScrollHeight.current !== null) {
             list.scrollTop += list.scrollHeight - prevScrollHeight.current
             prevScrollHeight.current = null
@@ -868,6 +905,13 @@ export default function ChatWindow() {
                                     </span>
                                 </div>
                             )}
+                            {unreadFromId === m.id && (
+                                <div className="flex items-center gap-3 py-2">
+                                    <div className="h-px flex-1 bg-blue-300" />
+                                    <span className="text-xs font-medium text-blue-600">New messages</span>
+                                    <div className="h-px flex-1 bg-blue-300" />
+                                </div>
+                            )}
                             {m.type === 'SYSTEM' ? (
                                 <div className="flex justify-center py-1">
                                     <span className="bg-gray-200 text-gray-600 text-xs text-center rounded-full px-3 py-1">
@@ -878,7 +922,7 @@ export default function ChatWindow() {
                                 <div
                                     {...swipeHandlers(m)}
                                     data-msg-id={m.id}
-                                    className={`touch-pan-y flex -mx-4 px-4 ${mine ? 'justify-end' : 'justify-start'} ${isSelected
+                                    className={`scroll-mt-12 touch-pan-y flex -mx-4 px-4 ${mine ? 'justify-end' : 'justify-start'} ${isSelected
                                         ? 'bg-blue-100'
                                         : highlightId === m.id
                                             ? 'bg-violet-100'
