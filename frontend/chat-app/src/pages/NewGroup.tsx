@@ -93,18 +93,20 @@ export default function NewGroup() {
   if (step === 'name') {
     return (
       <form onSubmit={handleCreate} className="h-dvh flex flex-col">
-        <header className="flex items-center gap-3 px-4 py-3 border-b">
-          <button type="button" onClick={handleBack} className="text-xl text-gray-600">
-            &larr;
-          </button>
-          <h1 className="flex-1 text-lg font-medium">Group name</h1>
-          <button
-            type="submit"
-            disabled={!groupName.trim() || creating}
-            className="text-blue-600 font-medium disabled:opacity-40"
-          >
-            {creating ? 'Creating...' : 'Create'}
-          </button>
+        <header className="flex h-[65px] shrink-0 flex-col gradient-bg">
+          <header className="flex items-center gap-3 px-4 py-3 h-[64px] bg-white">
+            <button type="button" onClick={handleBack} className="text-xl text-gray-600">
+              &larr;
+            </button>
+            <h1 className="flex-1 text-lg font-medium">Group name</h1>
+            <button
+              type="submit"
+              disabled={!groupName.trim() || creating}
+              className="text-blue-600 font-medium disabled:opacity-40"
+            >
+              {creating ? 'Creating...' : 'Create'}
+            </button>
+          </header>
         </header>
 
         <div className="p-3 border-b">
@@ -135,18 +137,20 @@ export default function NewGroup() {
 
   return (
     <div className="h-dvh flex flex-col">
-      <header className="flex items-center gap-3 px-4 py-3 border-b">
-        <button onClick={handleBack} className="text-xl text-gray-600">
-          &larr;
-        </button>
-        <h1 className="flex-1 text-lg font-medium">New group</h1>
-        <button
-          onClick={() => setStep('name')}
-          disabled={selected.length === 0}
-          className="text-blue-600 font-medium disabled:opacity-40"
-        >
-          Next
-        </button>
+      <header className="flex h-[65px] shrink-0 flex-col gradient-bg">
+        <header className="flex items-center gap-3 px-4 py-3 h-[64px] bg-white">
+          <button onClick={handleBack} className="text-xl text-gray-600 cursor-pointer">
+            &larr;
+          </button>
+          <h1 className="flex-1 text-lg font-medium">New group</h1>
+          <button
+            onClick={() => setStep('name')}
+            disabled={selected.length === 0}
+            className="text-blue-600 font-medium disabled:opacity-40 cursor-pointer"
+          >
+            Next
+          </button>
+        </header>
       </header>
 
       {selected.length > 0 && (
@@ -154,10 +158,10 @@ export default function NewGroup() {
           {selected.map((u) => (
             <span
               key={u.id}
-              className="flex items-center gap-1 bg-blue-100 text-blue-800 rounded-full pl-3 pr-2 py-1 text-sm"
+              className="flex items-center select-none gap-1 bg-blue-100 text-blue-800 rounded-full pl-3 pr-2 py-1 text-sm"
             >
               {u.username}
-              <button onClick={() => toggle(u)} aria-label={`Remove ${u.username}`} className="text-blue-600">
+              <button onClick={() => toggle(u)} aria-label={`Remove ${u.username}`} className="text-blue-600 cursor-pointer">
                 &times;
               </button>
             </span>
@@ -201,7 +205,7 @@ export default function NewGroup() {
               />
               <div className={`flex flex-1 items-center gap-3 min-w-0 ${u.blockedByMe ? 'opacity-50' : ''}`}>
                 <Avatar name={u.username} />
-                <span className="flex-1 font-medium truncate">{u.username}</span>
+                <span className="flex-1 font-medium truncate select-none">{u.username}</span>
               </div>
               {u.blockedByMe && <UnblockButton userId={u.id} onDone={() => markUnblocked(u.id)} />}
             </label>
