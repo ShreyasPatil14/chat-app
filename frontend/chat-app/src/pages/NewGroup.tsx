@@ -92,7 +92,7 @@ export default function NewGroup() {
 
   if (step === 'name') {
     return (
-      <form onSubmit={handleCreate} className="h-screen flex flex-col">
+      <form onSubmit={handleCreate} className="h-dvh flex flex-col">
         <header className="flex items-center gap-3 px-4 py-3 border-b">
           <button type="button" onClick={handleBack} className="text-xl text-gray-600">
             &larr;
@@ -134,7 +134,7 @@ export default function NewGroup() {
   }
 
   return (
-    <div className="h-screen flex flex-col">
+    <div className="h-dvh flex flex-col">
       <header className="flex items-center gap-3 px-4 py-3 border-b">
         <button onClick={handleBack} className="text-xl text-gray-600">
           &larr;

@@ -65,7 +65,7 @@ export default function AddMember() {
   const done = hasQuery && searched === debounced
 
   return (
-    <div className="h-screen flex flex-col">
+    <div className="h-dvh flex flex-col">
       <header className="flex items-center gap-3 px-4 py-3 border-b">
         <button onClick={() => navigate(-1)} className="text-xl text-gray-600 cursor-pointer">
           &larr;

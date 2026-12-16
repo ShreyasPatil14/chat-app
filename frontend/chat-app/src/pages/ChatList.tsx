@@ -136,7 +136,7 @@ export default function ChatList() {
   )
 
   return (
-    <div className="h-screen flex flex-col">
+    <div className="h-dvh flex flex-col">
       <header className="flex items-center justify-between px-4 py-3 border-b">
         <h1 className="text-xl font-bold text-blue-600 gradient-text">ChatApp</h1>
         <div className="relative">
