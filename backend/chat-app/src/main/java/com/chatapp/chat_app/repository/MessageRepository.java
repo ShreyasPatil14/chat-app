@@ -35,6 +35,9 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
 
     Optional<Message> findBySenderIdAndClientId(Long senderId, String clientId);
 
+    Optional<Message> findFirstByChatIdAndIdGreaterThanAndSenderIdNotAndTypeOrderByIdAsc(
+            Long chatId, Long id, Long senderId, MessageType type);
+
     long countByChatIdAndIdGreaterThanAndSenderIdNotAndType(Long chatId, Long id, Long senderId, MessageType type);
 
     @Modifying(flushAutomatically = true)
