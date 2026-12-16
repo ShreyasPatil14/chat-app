@@ -1,5 +1,5 @@
 import { api } from "./axios";
-import type { Message } from "../types/message";
+import type { Message, UnreadAnchor } from "../types/message";
 
 export const PAGE_SIZE = 30;
 export const getMessages = (
@@ -40,3 +40,6 @@ export const getNewerMessages = (chatId: number, after: number, limit = PAGE_SIZ
   api
     .get<Message[]>(`/api/chats/${chatId}/messages`, { params: { after, limit } })
     .then((res) => res.data)
+
+export const getUnreadAnchor = (chatId: number) =>
+  api.get<UnreadAnchor>(`/api/chats/${chatId}/unread-anchor`).then((res) => res.data)
