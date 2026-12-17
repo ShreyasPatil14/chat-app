@@ -415,6 +415,18 @@ export default function ChatWindow() {
         }
     }, [messages, visiblePending.length])
 
+    // the list got shorter or taller (keyboard, reply bar, bigger input): stay at the bottom if we were there
+    useEffect(() => {
+        const list = listRef.current
+        if (!list) return
+
+        const observer = new ResizeObserver(() => {
+            if (nearBottom.current) list.scrollTop = list.scrollHeight
+        })
+        observer.observe(list)
+        return () => observer.disconnect()
+    }, [])
+
     useEffect(() => {
         if (!client || !connected) return
 
