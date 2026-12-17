@@ -866,7 +866,7 @@ export default function ChatWindow() {
                                 {menuOpen && (
                                     <>
                                         <div className="fixed inset-0" onClick={() => setMenuOpen(false)} />
-                                        <div className="absolute right-0 top-full mt-1 z-10 bg-white rounded-lg shadow-lg border overflow-hidden">
+                                        <div className="absolute right-0 top-full mt-1 z-10 bg-white rounded-lg ca_shadow overflow-hidden">
                                             <button
                                                 onClick={handleToggleMute}
                                                 className="block w-full whitespace-nowrap text-left px-4 py-3 hover:bg-gray-100 cursor-pointer"
@@ -884,7 +884,7 @@ export default function ChatWindow() {
                                             {chat.type === 'DIRECT' && (
                                                 <button
                                                     onClick={handleDelete}
-                                                    className="block w-full whitespace-nowrap text-left px-4 py-3 text-red-600 hover:bg-gray-100 cursor-pointer"
+                                                    className="block w-full whitespace-nowrap text-left px-4 py-3 text-red-600 hover:bg-red-100 cursor-pointer"
                                                 >
                                                     Delete chat
                                                 </button>
