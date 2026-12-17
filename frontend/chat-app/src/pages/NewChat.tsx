@@ -67,7 +67,7 @@ export default function NewChat() {
         </header>
       </header>
 
-      <div className="p-3 border-b">
+      <div className="p-3">
         <input
           type="text"
           autoFocus
