@@ -66,14 +66,16 @@ export default function AddMember() {
 
   return (
     <div className="h-dvh flex flex-col">
-      <header className="flex items-center gap-3 px-4 py-3 border-b">
-        <button onClick={() => navigate(-1)} className="text-xl text-gray-600 cursor-pointer">
-          &larr;
-        </button>
-        <h1 className="text-lg font-medium">Add member</h1>
+      <header className={`flex h-[65px] shrink-0 flex-col gradient-bg`}>
+        <header className="flex h-16 bg-white items-center gap-3 px-4 py-3">
+          <button onClick={() => navigate(-1)} className="text-xl text-gray-600 cursor-pointer">
+            &larr;
+          </button>
+          <h1 className="text-lg font-medium">Add member</h1>
+        </header>
       </header>
 
-      <div className="p-3 border-b">
+      <div className="p-3">
         <input
           type="text"
           autoFocus
