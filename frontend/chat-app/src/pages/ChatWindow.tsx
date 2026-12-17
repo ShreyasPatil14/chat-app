@@ -866,7 +866,7 @@ export default function ChatWindow() {
                                 {menuOpen && (
                                     <>
                                         <div className="fixed inset-0" onClick={() => setMenuOpen(false)} />
-                                        <div className="absolute right-0 top-full mt-1 z-10 bg-white rounded-lg ca_shadow overflow-hidden">
+                                        <div className="absolute right-0 top-full mt-1 z-10 bg-white rounded-lg ca_shadow-micro overflow-hidden">
                                             <button
                                                 onClick={handleToggleMute}
                                                 className="block w-full whitespace-nowrap text-left px-4 py-3 hover:bg-gray-100 cursor-pointer"
