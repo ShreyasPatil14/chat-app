@@ -164,7 +164,7 @@ export default function GroupInfo() {
       </header>
 
       <div className="flex-1 overflow-y-auto">
-        <div className="flex flex-col items-center py-6 border-b">
+        <div className="flex flex-col items-center py-6">
           <div
             className={`w-24 h-24 rounded-full flex items-center justify-center text-white text-3xl font-semibold ${getAvatarColor(groupName)}`}
           >
@@ -224,9 +224,9 @@ export default function GroupInfo() {
         {isAdmin && (
           <button
             onClick={() => navigate(`/chats/${chatId}/add-member`)}
-            className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-100 cursor-pointer"
+            className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-blue-50 cursor-pointer"
           >
-            <span className="w-12 h-12 rounded-full bg-blue-100 text-blue-600 text-2xl flex items-center justify-center">
+            <span className="w-12 h-12 rounded-full bg-blue-200 text-blue-600 text-2xl flex items-center justify-center">
               +
             </span>
             <span className="font-medium text-blue-600">Add member</span>
