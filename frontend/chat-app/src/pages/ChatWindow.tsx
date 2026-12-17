@@ -426,7 +426,7 @@ export default function ChatWindow() {
                 if (msg.clientId && sendTimers.current[msg.clientId]) {
                     settlePending(msg.clientId)
                     setLoading(true)
-                    navigate(`/chats/${msg.chatId}`, { replace: true })
+                    navigate(`/chats/${msg.chatId}`, { replace: true, state: { draftUser } })
                     return
                 }
                 // the draft's person wrote first: switch only if it is our direct chat
@@ -463,7 +463,7 @@ export default function ChatWindow() {
             active = false
             sub.unsubscribe()
         }
-    }, [client, connected, chatId, draftUserId, removeTyping, settlePending, user?.userId, navigate])
+    }, [client, connected, chatId, draftUserId, draftUser, removeTyping, settlePending, user?.userId, navigate])
 
     useEffect(() => {
         if (!client || !connected || !otherUserId) return
