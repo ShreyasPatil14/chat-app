@@ -109,7 +109,7 @@ export default function NewGroup() {
           </header>
         </header>
 
-        <div className="p-3 border-b border-blue-200">
+        <div className="p-3 border-b border-[#0000ff]">
           <input
             type="text"
             autoFocus
@@ -154,7 +154,7 @@ export default function NewGroup() {
       </header>
 
       {selected.length > 0 && (
-        <div className="flex flex-wrap gap-2 p-3 border-b border-pink-200">
+        <div className="flex flex-wrap gap-2 p-3 border-b border-[#ff00ff]">
           {selected.map((u) => (
             <span
               key={u.id}
