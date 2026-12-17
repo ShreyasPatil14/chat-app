@@ -1,9 +1,10 @@
 import { useState, type SyntheticEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import AuthLayout from '../components/authLayout/AuthLayout'
 import { register, getErrorMessage } from '../api/auth'
 import { useAuth } from '../hooks/useAuth'
 import { Eye, EyeOff } from 'lucide-react'
+import AuthLink from '../components/authLayout/AuthLink'
 
 export default function Register() {
   const [username, setUsername] = useState('')
@@ -92,9 +93,9 @@ export default function Register() {
 
       <p className="mt-4 text-center text-sm text-gray-200">
         Already have an account?{' '}
-        <Link to="/login" className="text-blue-600 hover:underline">
+        <AuthLink to="/login" disabled={loading}>
           Log in
-        </Link>
+        </AuthLink>
       </p>
     </AuthLayout>
   )
