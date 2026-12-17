@@ -951,7 +951,7 @@ export default function ChatWindow() {
                                     className={`scroll-mt-12 touch-pan-y flex -mx-4 px-4 ${mine ? 'justify-end' : 'justify-start'} ${isSelected
                                         ? 'bg-blue-100'
                                         : highlightId === m.id
-                                            ? 'bg-violet-100'
+                                            ? 'bg-violet-200'
                                             : fadingId === m.id
                                                 ? 'bg-transparent transition-colors duration-[1500ms]'
                                                 : 'bg-transparent'
