@@ -184,16 +184,16 @@ export default function ChatList() {
       {menuOpen && <div className="fixed inset-0" onClick={() => setMenuOpen(false)} />}
       <div className="fixed bottom-6 right-6 flex flex-col items-end gap-2">
         {menuOpen && (
-          <div className="bg-white rounded-lg shadow-lg border overflow-hidden">
+          <div className="bg-white rounded-lg ca_shadow-dark overflow-hidden">
             <button
               onClick={() => navigate('/new-chat')}
-              className="block w-full text-left px-4 py-3 hover:bg-gray-100"
+              className="block w-full text-left px-4 py-3 hover:bg-[rgb(250_245_250)]"
             >
               New chat
             </button>
             <button
               onClick={() => navigate('/new-group')}
-              className="block w-full text-left px-4 py-3 hover:bg-gray-100"
+              className="block w-full text-left px-4 py-3 hover:bg-[rgb(245_245_250)]"
             >
               New group
             </button>
