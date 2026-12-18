@@ -11,7 +11,7 @@ export default function DownButton({ visible, count, onClick }: { visible: boole
             onClick={onClick}
             aria-label={unread ? `${count} new messages, go to latest` : 'Go to latest messages'}
             className={`absolute bottom-4 right-4 z-10 flex h-10 min-w-10 items-center justify-center rounded-full px-3 ca_shadow ring-1 ring-black/10 transition-all duration-200 cursor-pointer ${visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'
-                } ${unread ? 'bg-blue-800 text-white' : 'bg-white text-gray-700'}`}
+                } ${unread ? 'new-msg-bg text-white' : 'bg-white text-gray-700'}`}
         >
             <span className="text-lg leading-none user-select-none">&#8595;</span>
             <span
