@@ -911,128 +911,131 @@ export default function ChatWindow() {
                 )}
             </header>
 
-            <div
-                ref={listRef}
-                onScroll={(e) => {
-                    const el = e.currentTarget
-                    const away = el.scrollHeight - el.scrollTop - el.clientHeight
-                    nearBottom.current = away <= SCROLL_AWAY_PX
-                    setShowDown(away > SCROLL_AWAY_PX)
-                    if (el.scrollTop < 80) loadOlder()
-                    if (away < 80) loadNewer()
-                }}
-                className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 p-4 space-y-2 [overflow-anchor:none]"
-            >
-                {loading && <p className="text-center text-gray-500">Loading...</p>}
-                {error && <p className="text-center text-red-600">{error}</p>}
-                {!loading && !error && messages.length === 0 && visiblePending.length === 0 && (
-                    <p className="text-center text-gray-500">No messages yet. Say hi.</p>
-                )}
+            <div className="relative flex min-h-0 flex-1 flex-col">
+                <div
+                    ref={listRef}
+                    onScroll={(e) => {
+                        const el = e.currentTarget
+                        const away = el.scrollHeight - el.scrollTop - el.clientHeight
+                        nearBottom.current = away <= SCROLL_AWAY_PX
+                        setShowDown(away > SCROLL_AWAY_PX)
+                        if (el.scrollTop < 80) loadOlder()
+                        if (away < 80) loadNewer()
+                    }}
+                    className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 p-4 space-y-2 [overflow-anchor:none]"
+                >
+                    {loading && <p className="text-center text-gray-500">Loading...</p>}
+                    {error && <p className="text-center text-red-600">{error}</p>}
+                    {!loading && !error && messages.length === 0 && visiblePending.length === 0 && (
+                        <p className="text-center text-gray-500">No messages yet. Say hi.</p>
+                    )}
 
-                {messages.map((m, i) => {
-                    const mine = m.senderId === user?.userId
-                    const showDay = i === 0 || getDayKey(messages[i - 1].createdAt) !== getDayKey(m.createdAt)
-                    const isSelected = selected.includes(m.id)
-                    const selectable = !selecting || (selectionMine && mine)
-                    const dimmed = selecting && !isSelected && !selectable
-                    return (
-                        <Fragment key={m.id}>
-                            {showDay && (
-                                <div className="flex justify-center py-2">
-                                    <span className="bg-white text-gray-500 text-xs rounded-full px-3 py-1 shadow-sm">
-                                        {formatDayLabel(m.createdAt)}
-                                    </span>
-                                </div>
-                            )}
-                            {unreadFromId === m.id && (
-                                <div className="flex items-center gap-3 py-2">
-                                    <div className="h-px flex-1 bg-blue-300" />
-                                    <span className="text-xs font-medium text-blue-600">New messages</span>
-                                    <div className="h-px flex-1 bg-blue-300" />
-                                </div>
-                            )}
-                            {m.type === 'SYSTEM' ? (
-                                <div data-msg-id={m.id} className="flex justify-center py-1">
-                                    <span className="bg-gray-200 text-gray-600 text-xs text-center rounded-full px-3 py-1">
-                                        {formatSystemMessage(m.content, m.senderUsername, user?.username)}
-                                    </span>
-                                </div>
-                            ) : (
-                                <div
-                                    {...swipeHandlers(m)}
-                                    data-msg-id={m.id}
-                                    className={`scroll-mt-12 touch-pan-y flex -mx-4 px-4 ${mine ? 'justify-end' : 'justify-start'} ${isSelected
-                                        ? 'bg-blue-100'
-                                        : highlightId === m.id
-                                            ? 'bg-violet-200'
-                                            : fadingId === m.id
-                                                ? 'bg-transparent transition-colors duration-[1500ms]'
-                                                : 'bg-transparent'
-                                        }`}
-                                >
+                    {messages.map((m, i) => {
+                        const mine = m.senderId === user?.userId
+                        const showDay = i === 0 || getDayKey(messages[i - 1].createdAt) !== getDayKey(m.createdAt)
+                        const isSelected = selected.includes(m.id)
+                        const selectable = !selecting || (selectionMine && mine)
+                        const dimmed = selecting && !isSelected && !selectable
+                        return (
+                            <Fragment key={m.id}>
+                                {showDay && (
+                                    <div className="flex justify-center py-2">
+                                        <span className="bg-white text-gray-500 text-xs rounded-full px-3 py-1 shadow-sm">
+                                            {formatDayLabel(m.createdAt)}
+                                        </span>
+                                    </div>
+                                )}
+                                {unreadFromId === m.id && (
+                                    <div className="flex items-center gap-3 py-2">
+                                        <div className="h-px flex-1 bg-blue-300" />
+                                        <span className="text-xs font-medium text-blue-600">New messages</span>
+                                        <div className="h-px flex-1 bg-blue-300" />
+                                    </div>
+                                )}
+                                {m.type === 'SYSTEM' ? (
+                                    <div data-msg-id={m.id} className="flex justify-center py-1">
+                                        <span className="bg-gray-200 text-gray-600 text-xs text-center rounded-full px-3 py-1">
+                                            {formatSystemMessage(m.content, m.senderUsername, user?.username)}
+                                        </span>
+                                    </div>
+                                ) : (
                                     <div
-
-                                        onPointerDown={(e) => {
-                                            if (e.button === 0) handlePressStart(m)
-                                        }}
-                                        onPointerUp={cancelPress}
-                                        onPointerLeave={cancelPress}
-                                        onPointerCancel={cancelPress}
-                                        onClick={() => handleBubbleClick(m)}
-                                        onContextMenu={(e) => e.preventDefault()}
-                                        className={`select-none [-webkit-touch-callout:none] max-w-[75%] rounded-lg px-3 py-2 ${mine ? 'bg-blue-600 text-white' : 'bg-white text-gray-900'
-                                            } ${dimmed ? 'opacity-50' : ''}`}
+                                        {...swipeHandlers(m)}
+                                        data-msg-id={m.id}
+                                        className={`scroll-mt-12 touch-pan-y flex -mx-4 px-4 ${mine ? 'justify-end' : 'justify-start'} ${isSelected
+                                            ? 'bg-blue-100'
+                                            : highlightId === m.id
+                                                ? 'bg-violet-200'
+                                                : fadingId === m.id
+                                                    ? 'bg-transparent transition-colors duration-[1500ms]'
+                                                    : 'bg-transparent'
+                                            }`}
                                     >
-                                        {isGroup && !mine && (
-                                            <p className="text-xs font-semibold text-blue-600">{m.senderUsername}</p>
-                                        )}
-                                        {m.replyToId && <ReplyQuote original={getOriginal(m.replyToId)} mine={mine} onClick={!selecting && getOriginal(m.replyToId) ? () => { if (!longPressed.current) jumpToMessage(m.replyToId!) } : undefined} />}
-                                        <div className="flex flex-wrap items-end justify-end gap-x-2">
-                                            <p className="mr-auto min-w-0 whitespace-pre-wrap break-words">{m.content}</p>
-                                            <p className={`text-[10px] ${mine ? 'text-blue-100' : 'text-gray-400'}`}>
-                                                {m.editedAt && 'edited · '}
-                                                {formatMessageTime(m.createdAt)}
-                                            </p>
+                                        <div
+
+                                            onPointerDown={(e) => {
+                                                if (e.button === 0) handlePressStart(m)
+                                            }}
+                                            onPointerUp={cancelPress}
+                                            onPointerLeave={cancelPress}
+                                            onPointerCancel={cancelPress}
+                                            onClick={() => handleBubbleClick(m)}
+                                            onContextMenu={(e) => e.preventDefault()}
+                                            className={`select-none [-webkit-touch-callout:none] max-w-[75%] rounded-lg px-3 py-2 ${mine ? 'bg-blue-600 text-white' : 'bg-white text-gray-900'
+                                                } ${dimmed ? 'opacity-50' : ''}`}
+                                        >
+                                            {isGroup && !mine && (
+                                                <p className="text-xs font-semibold text-blue-600">{m.senderUsername}</p>
+                                            )}
+                                            {m.replyToId && <ReplyQuote original={getOriginal(m.replyToId)} mine={mine} onClick={!selecting && getOriginal(m.replyToId) ? () => { if (!longPressed.current) jumpToMessage(m.replyToId!) } : undefined} />}
+                                            <div className="flex flex-wrap items-end justify-end gap-x-2">
+                                                <p className="mr-auto min-w-0 whitespace-pre-wrap break-words">{m.content}</p>
+                                                <p className={`text-[10px] ${mine ? 'text-blue-100' : 'text-gray-400'}`}>
+                                                    {m.editedAt && 'edited · '}
+                                                    {formatMessageTime(m.createdAt)}
+                                                </p>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            )}
-                        </Fragment>
-                    )
-                })}
-                {visiblePending.map((p) => (
-                    <div key={p.clientId} className="flex justify-end">
-                        <div className="max-w-[75%]">
-                            <div
-                                className={`rounded-lg px-3 py-2 ${p.status === 'failed'
-                                    ? 'bg-red-50 text-red-900 ring-1 ring-red-300'
-                                    : 'bg-blue-600 text-white opacity-70'
-                                    }`}
-                            >
-                                {p.replyToId && (
-                                    <ReplyQuote original={getOriginal(p.replyToId)} mine={p.status !== 'failed'} />
                                 )}
-                                <p className="whitespace-pre-wrap break-words">{p.content}</p>
-                                <p className={`mt-1 text-right text-[10px] ${p.status === 'failed' ? 'text-red-500' : 'text-blue-100'}`}>
-                                    {p.status === 'failed' ? sendErrors[p.clientId] || 'Not sent' : 'Sending...'}
-                                </p>
-                            </div>
-                            {p.status === 'failed' && (
-                                <div className="mt-1 flex justify-end gap-3 text-xs">
-                                    <button type="button" onClick={() => handleRetry(p)} className="font-medium text-blue-600 cursor-pointer">
-                                        Retry
-                                    </button>
-                                    <button type="button" onClick={() => discardPending(p.clientId)} className="text-gray-500 cursor-pointer">
-                                        Delete
-                                    </button>
+                            </Fragment>
+                        )
+                    })}
+                    {visiblePending.map((p) => (
+                        <div key={p.clientId} className="flex justify-end">
+                            <div className="max-w-[75%]">
+                                <div
+                                    className={`rounded-lg px-3 py-2 ${p.status === 'failed'
+                                        ? 'bg-red-50 text-red-900 ring-1 ring-red-300'
+                                        : 'bg-blue-600 text-white opacity-70'
+                                        }`}
+                                >
+                                    {p.replyToId && (
+                                        <ReplyQuote original={getOriginal(p.replyToId)} mine={p.status !== 'failed'} />
+                                    )}
+                                    <p className="whitespace-pre-wrap break-words">{p.content}</p>
+                                    <p className={`mt-1 text-right text-[10px] ${p.status === 'failed' ? 'text-red-500' : 'text-blue-100'}`}>
+                                        {p.status === 'failed' ? sendErrors[p.clientId] || 'Not sent' : 'Sending...'}
+                                    </p>
                                 </div>
-                            )}
+                                {p.status === 'failed' && (
+                                    <div className="mt-1 flex justify-end gap-3 text-xs">
+                                        <button type="button" onClick={() => handleRetry(p)} className="font-medium text-blue-600 cursor-pointer">
+                                            Retry
+                                        </button>
+                                        <button type="button" onClick={() => discardPending(p.clientId)} className="text-gray-500 cursor-pointer">
+                                            Delete
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
                         </div>
-                    </div>
-                ))}
-                <div ref={bottomRef} />
+                    ))}
+                    <div ref={bottomRef} />
+                </div>
+                <DownButton visible={hasNewer || showDown} count={missedCount} onClick={handleDownArrow} />
             </div>
-            <DownButton visible={hasNewer || showDown} count={missedCount} onClick={handleDownArrow} />
+
             {replyTo && !readOnly && !blockedByMe && (
                 <ComposerStrip
                     title={`Replying to ${replyTo.senderId === user?.userId ? 'yourself' : replyTo.senderUsername}`}
