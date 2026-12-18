@@ -14,6 +14,7 @@ import java.util.Map;
 
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -64,6 +65,19 @@ public class SystemMessageService {
     public void sendAutoPromoted(Chat chat, User actor, User target) {
         MessageResponse response = save(chat, actor, targetData(chat, "ADMIN_ADDED", target));
         notifyUser(chat, target, "You are now an admin", response.getId(), false);
+    }
+
+    // one line for the whole add action, so it never grows with the number of people
+    public void sendMembersAdded(Chat chat, User actor, List<User> targets) {
+        List<Map<String, Object>> list = targets.stream()
+                .map(t -> Map.<String, Object>of("id", t.getId(), "username", t.getUsername()))
+                .toList();
+        MessageResponse response = save(chat, actor,
+                Map.of("event", "MEMBERS_ADDED", "chatName", chat.getName(), "targets", list));
+        // added people get a push even if the group is muted, as before
+        for (User target : targets) {
+            notifyUser(chat, target, actor.getUsername() + " added you", response.getId(), true);
+        }
     }
 
     private Map<String, Object> targetData(Chat chat, String event, User target) {
