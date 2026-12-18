@@ -243,6 +243,64 @@ public class ChatService {
         systemMessageService.sendForTarget(chat, currentUser, "MEMBER_ADDED", newMember);
     }
 
+    // add up to 10 members at once; people who cannot be added are skipped silently
+    @Transactional
+    public AddMembersResponse addMembers(User currentUser, Long chatId, List<Long> userIds) {
+        Chat chat = chatRepository.findById(chatId).orElseThrow(() -> new IllegalArgumentException("Chat not found"));
+        if (chat.getType().equals(ChatType.DIRECT)) {
+            throw new IllegalArgumentException("Members can only be added to group chats");
+        }
+
+        ChatMember caller = chatMemberRepository.findByChatIdAndUserId(chatId, currentUser.getId())
+                .filter(ChatMember::isActive)
+                .orElseThrow(() -> new IllegalArgumentException("You are not a member of this chat"));
+        if (!caller.getRole().equals(MemberRole.ADMIN)) {
+            throw new IllegalArgumentException("Only admins can add members");
+        }
+
+        Set<Long> ids = new LinkedHashSet<>(userIds);
+        ids.remove(currentUser.getId());
+        if (ids.isEmpty()) throw new IllegalArgumentException("Select at least one member");
+        if (ids.size() > 10) throw new IllegalArgumentException("You can add up to 10 members at a time");
+
+        List<User> added = new ArrayList<>();
+        List<ChatMember> rows = new ArrayList<>();
+        int alreadyMembers = 0;
+
+        for (User user : userRepository.findAllById(ids)) {
+            Optional<ChatMember> existing = chatMemberRepository.findByChatIdAndUserId(chatId, user.getId());
+            if (existing.isPresent() && existing.get().isActive()) {
+                alreadyMembers++; // already in the group: not a failure
+                continue;
+            }
+
+            BlockService.Status status = blockService.statusBetween(currentUser.getId(), user.getId());
+            if (status == BlockService.Status.BLOCKED_BY_ME || status == BlockService.Status.BLOCKED_ME) {
+                continue; // skipped without telling who blocked whom
+            }
+
+            ChatMember row = existing.orElseGet(() -> {
+                ChatMember m = new ChatMember();
+                m.setChat(chat);
+                m.setUser(user);
+                return m;
+            });
+            row.setRole(MemberRole.MEMBER);
+            row.setActive(true);
+            row.setLastVisibleMessageId(null);
+            rows.add(row);
+            added.add(user);
+        }
+
+        chatMemberRepository.saveAll(rows);
+        if (!added.isEmpty()) {
+            systemMessageService.sendMembersAdded(chat, currentUser, added);
+        }
+
+        int skipped = ids.size() - alreadyMembers - added.size();
+        return new AddMembersResponse(added.size(), skipped);
+    }
+
     // remove a member, or leave: the row stays but becomes inactive
     @Transactional
     public void removeMember(User currentUser, Long chatId, Long userId) {
