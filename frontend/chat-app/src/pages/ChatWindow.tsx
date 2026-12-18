@@ -921,7 +921,7 @@ export default function ChatWindow() {
                     if (el.scrollTop < 80) loadOlder()
                     if (away < 80) loadNewer()
                 }}
-                className="flex-1 overflow-y-auto bg-gray-100 p-4 space-y-2 [overflow-anchor:none]"
+                className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 p-4 space-y-2 [overflow-anchor:none]"
             >
                 {loading && <p className="text-center text-gray-500">Loading...</p>}
                 {error && <p className="text-center text-red-600">{error}</p>}
