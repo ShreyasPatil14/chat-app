@@ -95,7 +95,12 @@ export function formatSystemMessage(
   actorName: string,
   myUsername?: string,
 ): string {
-  let data: { event: string; targetName?: string; name?: string };
+  let data: {
+    event: string;
+    targetName?: string;
+    name?: string;
+    targets?: { id: number; username: string }[];
+  };
   try {
     data = JSON.parse(content);
   } catch {
@@ -114,6 +119,25 @@ export function formatSystemMessage(
       return `${actor} changed the group description`;
     case "MEMBER_ADDED":
       return `${actor} added ${target}`;
+    case "MEMBERS_ADDED": {
+      const names = (data.targets ?? []).map((t) =>
+        t.username === myUsername ? "you" : t.username,
+      );
+      // "you" goes first, then at most 3 names, the rest are counted
+      const sorted = [
+        ...names.filter((n) => n === "you"),
+        ...names.filter((n) => n !== "you"),
+      ];
+      const shown = sorted.slice(0, 3);
+      const others = sorted.length - shown.length;
+      let list: string;
+      if (others > 0)
+        list = `${shown.join(", ")} and ${others} other${others > 1 ? "s" : ""}`;
+      else if (shown.length > 1)
+        list = `${shown.slice(0, -1).join(", ")} and ${shown[shown.length - 1]}`;
+      else list = shown[0] ?? "members";
+      return `${actor} added ${list}`;
+    }
     case "MEMBER_REMOVED":
       return `${actor} removed ${target}`;
     case "MEMBER_LEFT":
@@ -127,10 +151,12 @@ export function formatSystemMessage(
   }
 }
 
-export const senderLabel = (m: { senderId: number; senderUsername: string }, myId?: number) =>
-    m.senderId === myId ? 'You' : m.senderUsername
+export const senderLabel = (
+  m: { senderId: number; senderUsername: string },
+  myId?: number,
+) => (m.senderId === myId ? "You" : m.senderUsername);
 
-const EDIT_WINDOW_MS = 2 * 60 * 1000
+const EDIT_WINDOW_MS = 2 * 60 * 1000;
 
 export const isWithinEditWindow = (createdAt: string) =>
-    Date.now() - new Date(createdAt).getTime() < EDIT_WINDOW_MS
+  Date.now() - new Date(createdAt).getTime() < EDIT_WINDOW_MS;
