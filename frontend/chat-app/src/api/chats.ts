@@ -16,6 +16,11 @@ export const removeMember = (chatId: number, userId: number) =>
 export const addMember = (chatId: number, userId: number) =>
   api.post(`/api/chats/${chatId}/members`, { userId })
 
+export const addMembers = (chatId: number, userIds: number[]) =>
+  api
+    .post<{ added: number; skipped: number }>(`/api/chats/${chatId}/members/batch`, { userIds })
+    .then((res) => res.data)
+
 export const deleteChat = (chatId: number) => api.delete(`/api/chats/${chatId}`)
 
 export const setChatMuted = (chatId: number, muted: boolean) =>
