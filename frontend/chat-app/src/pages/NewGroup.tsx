@@ -156,15 +156,13 @@ export default function NewGroup() {
       {selected.length > 0 && (
         <div className="flex flex-wrap gap-2 p-3 border-b border-[#ff00ff]">
           {selected.map((u) => (
-            <span
+            <button
               key={u.id}
-              className="flex items-center select-none gap-1 bg-blue-100 text-blue-800 rounded-full pl-3 pr-2 py-1 text-sm"
+              onClick={() => toggle(u)}
+              className="shrink-0 cursor-pointer rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-700"
             >
-              {u.username}
-              <button onClick={() => toggle(u)} aria-label={`Remove ${u.username}`} className="text-blue-600 cursor-pointer">
-                &times;
-              </button>
-            </span>
+              {u.username} &#10005;
+            </button>
           ))}
         </div>
       )}
