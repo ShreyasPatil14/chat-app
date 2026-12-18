@@ -3,10 +3,12 @@ import { useNavigate, useParams } from 'react-router-dom'
 import Avatar from '../components/Avatar'
 import { useDebounce } from '../hooks/useDebounce'
 import { searchUsers } from '../api/users'
-import { addMember, getMembers } from '../api/chats'
+import { addMembers, getMembers } from '../api/chats'
 import { getErrorMessage } from '../api/auth'
 import type { UserSearchResult } from '../types/user'
 import UnblockButton from '../components/UnblockButton'
+
+const MAX_ADD = 10 // members per add, also checked by the backend
 
 export default function AddMember() {
   const { chatId } = useParams()
@@ -16,13 +18,18 @@ export default function AddMember() {
   const [results, setResults] = useState<UserSearchResult[]>([])
   const [searched, setSearched] = useState('')
   const [memberIds, setMemberIds] = useState<number[]>([])
+  const [selected, setSelected] = useState<UserSearchResult[]>([]) // kept across searches
+  const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [adding, setAdding] = useState(false)
 
-  useEffect(() => {
+  const loadMembers = () =>
     getMembers(Number(chatId))
       .then((data) => setMemberIds(data.map((m) => m.id)))
       .catch((err) => setError(getErrorMessage(err)))
+
+  useEffect(() => {
+    loadMembers()
   }, [chatId])
 
   useEffect(() => {
@@ -48,15 +55,38 @@ export default function AddMember() {
   const markUnblocked = (id: number) =>
     setResults((prev) => prev.map((r) => (r.id === id ? { ...r, blockedByMe: false } : r)))
 
-  const handleAdd = async (u: UserSearchResult) => {
-    if (adding) return
+  const toggle = (u: UserSearchResult) => {
+    setNotice('')
+    setSelected((prev) =>
+      prev.some((s) => s.id === u.id)
+        ? prev.filter((s) => s.id !== u.id)
+        : prev.length >= MAX_ADD
+          ? prev
+          : [...prev, u],
+    )
+  }
+
+  const handleAdd = async () => {
+    if (adding || selected.length === 0) return
     setAdding(true)
     setError('')
     try {
-      await addMember(Number(chatId), u.id)
-      navigate(-1)
+      const { added, skipped } = await addMembers(Number(chatId), selected.map((u) => u.id))
+      if (skipped === 0) {
+        navigate(-1)
+        return
+      }
+      // some could not be added: no names and no reason are shown
+      setNotice(
+        added > 0
+          ? `Added ${added} member${added > 1 ? 's' : ''}. ${skipped} couldn't be added.`
+          : "Couldn't add these members.",
+      )
+      setSelected([])
+      await loadMembers()
     } catch (err) {
       setError(getErrorMessage(err))
+    } finally {
       setAdding(false)
     }
   }
@@ -86,6 +116,24 @@ export default function AddMember() {
         />
       </div>
 
+      {selected.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto px-3 pb-2">
+          {selected.map((u) => (
+            <button
+              key={u.id}
+              onClick={() => toggle(u)}
+              className="shrink-0 cursor-pointer rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-700"
+            >
+              {u.username} &#10005;
+            </button>
+          ))}
+        </div>
+      )}
+      {selected.length >= MAX_ADD && (
+        <p className="px-4 pb-2 text-xs text-gray-500">You can add up to {MAX_ADD} members at a time</p>
+      )}
+      {notice && <p className="px-4 pb-2 text-sm text-gray-600">{notice}</p>}
+
       <div className="flex-1 overflow-y-auto">
         {!hasQuery && <p className="p-4 text-center text-gray-500">Search for a username</p>}
         {error && <p className="p-4 text-center text-red-600">{error}</p>}
@@ -98,16 +146,27 @@ export default function AddMember() {
         {hasQuery &&
           results.map((u) => {
             const inGroup = memberIds.includes(u.id)
+            const isSelected = selected.some((s) => s.id === u.id)
+            const full = !isSelected && selected.length >= MAX_ADD
             return (
               <div key={u.id} className="flex items-center pr-4 hover:bg-gray-100">
                 <button
-                  onClick={() => handleAdd(u)}
-                  disabled={inGroup || u.blockedByMe || adding}
+                  onClick={() => toggle(u)}
+                  disabled={inGroup || u.blockedByMe || adding || full}
                   className="flex-1 min-w-0 flex items-center gap-3 px-4 py-3 text-left cursor-pointer disabled:opacity-50 disabled:cursor-default"
                 >
                   <Avatar name={u.username} />
                   <span className="flex-1 font-medium truncate">{u.username}</span>
                   {inGroup && <span className="text-sm text-gray-500">In group</span>}
+                  {!inGroup && !u.blockedByMe && (
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      readOnly
+                      tabIndex={-1}
+                      className="pointer-events-none h-5 w-5"
+                    />
+                  )}
                 </button>
                 {!inGroup && u.blockedByMe && (
                   <UnblockButton userId={u.id} onDone={() => markUnblocked(u.id)} />
@@ -116,6 +175,18 @@ export default function AddMember() {
             )
           })}
       </div>
+
+      {selected.length > 0 && (
+        <div className="border-t bg-white p-3">
+          <button
+            onClick={handleAdd}
+            disabled={adding}
+            className="w-full cursor-pointer rounded-lg bg-blue-600 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            {adding ? 'Adding...' : `Add (${selected.length})`}
+          </button>
+        </div>
+      )}
     </div>
   )
 }
