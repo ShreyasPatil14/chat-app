@@ -40,18 +40,24 @@ export function useMessageAlerts() {
           if (!active) return;
           const chat = chats.find((c) => c.id === msg.chatId);
           // this draft is about to switch to the real chat, so no pop-up
-          if (path === `/new-chat/${msg.senderId}` && chat?.type === "DIRECT") return;
+          if (path === `/new-chat/${msg.senderId}` && chat?.type === "DIRECT")
+            return;
           let next = msg;
 
           if (msg.type === "SYSTEM") {
             const data = JSON.parse(msg.content);
-            if (data.targetId !== user.userId) return;
+            const mentionsMe =
+              data.targetId === user.userId ||
+              data.targets?.some((t: { id: number }) => t.id === user.userId);
+            if (!mentionsMe) return;
             const addedOrRemoved =
-              data.event === "MEMBER_ADDED" || data.event === "MEMBER_REMOVED";
+              data.event === "MEMBER_ADDED" ||
+              data.event === "MEMBER_REMOVED" ||
+              data.event === "MEMBERS_ADDED";
             if (chat?.muted && !addedOrRemoved) return;
             next = {
               ...msg,
-              senderUsername: chat?.name ?? data.chatName ?? 'Group',
+              senderUsername: chat?.name ?? data.chatName ?? "Group",
               content: formatSystemMessage(
                 msg.content,
                 msg.senderUsername,
