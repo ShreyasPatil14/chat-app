@@ -36,6 +36,7 @@ export default function Login() {
         <input
           type="text"
           placeholder="Username"
+          disabled={loading}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 text-white font-normal placeholder:text-gray-400 placeholder:font-normal"
@@ -48,6 +49,7 @@ export default function Login() {
             placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            disabled={loading}
             className="w-full border border-gray-300 rounded-lg px-3 py-2 pr-16 focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-gray-400 text-white"
             required
           />
