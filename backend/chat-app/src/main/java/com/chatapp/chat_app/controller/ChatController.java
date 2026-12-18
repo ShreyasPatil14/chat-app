@@ -33,13 +33,7 @@ public class ChatController {
     public ResponseEntity<List<ChatSummaryResponse>> getMyChats(@AuthenticationPrincipal User user) {
         return ResponseEntity.ok(chatService.getMyChats(user));
     }
-
-    @PostMapping("/{id}/members")
-    public ResponseEntity<Void> addMember(@AuthenticationPrincipal User user, @PathVariable Long id, @Valid @RequestBody AddMemberRequest request) {
-        chatService.addMember(user, id, request.getUserId());
-        return ResponseEntity.ok().build();
-    }
-
+    
     @PostMapping("/{id}/members/batch")
     public ResponseEntity<AddMembersResponse> addMembers(@AuthenticationPrincipal User user,
                                                          @PathVariable Long id,
