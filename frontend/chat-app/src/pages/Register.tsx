@@ -43,6 +43,7 @@ export default function Register() {
         <input
           type="text"
           placeholder="Username"
+          disabled={loading}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           minLength={3}
@@ -55,6 +56,7 @@ export default function Register() {
           <input
             type={showPassword ? 'text' : 'password'}
             placeholder="Password"
+            disabled={loading}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             minLength={6}
