@@ -205,44 +205,6 @@ public class ChatService {
         return result;
     }
 
-    // add a member in group chat:
-    @Transactional
-    public void addMember(User currentUser, Long chatId, Long userId) {
-        Chat chat = chatRepository.findById(chatId).orElseThrow(() -> new IllegalArgumentException("Chat not found"));
-
-        if (chat.getType().equals(ChatType.DIRECT)) {
-            throw new IllegalArgumentException("Members can only be added to group chats");
-        }
-
-        Optional<ChatMember> member = chatMemberRepository.findByChatIdAndUserId(chatId, currentUser.getId())
-                .filter(ChatMember::isActive);
-        if (member.isEmpty()) {
-            throw new IllegalArgumentException("You are not a member of this chat");
-        } else if (!member.get().getRole().equals(MemberRole.ADMIN)) {
-            throw new IllegalArgumentException("Only admins can add members");
-        }
-
-        Optional<ChatMember> existing = chatMemberRepository.findByChatIdAndUserId(chatId, userId);
-        if (existing.isPresent() && existing.get().isActive()) {
-            throw new IllegalArgumentException("User is already a member");
-        }
-
-        User newMember = userRepository.findById(userId).orElseThrow(() -> new IllegalArgumentException("User not found"));
-        blockService.assertCanAdd(currentUser, newMember);
-        ChatMember memberToAdd = existing.orElseGet(() -> {
-            ChatMember m = new ChatMember();
-            m.setChat(chat);
-            m.setUser(newMember);
-            return m;
-        });
-        memberToAdd.setRole(MemberRole.MEMBER);
-        memberToAdd.setActive(true);
-        memberToAdd.setLastVisibleMessageId(null);
-        chatMemberRepository.save(memberToAdd);
-
-        systemMessageService.sendForTarget(chat, currentUser, "MEMBER_ADDED", newMember);
-    }
-
     // add up to 10 members at once; people who cannot be added are skipped silently
     @Transactional
     public AddMembersResponse addMembers(User currentUser, Long chatId, List<Long> userIds) {
