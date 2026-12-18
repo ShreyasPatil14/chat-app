@@ -15,6 +15,7 @@ import ReplyQuote from '../components/ReplyQuote'
 import { useReplyOriginals } from '../hooks/useReplyOriginals'
 import { useSwipeReply } from '../hooks/useSwipeReply'
 import DownButton from '../components/DownButton'
+import { SendHorizontal, Check, Loader2 } from 'lucide-react';
 
 const SCROLL_AWAY_PX = 200 // further than this from the bottom: show the arrow, stop auto-scroll
 
@@ -1090,10 +1091,15 @@ export default function ChatWindow() {
                     <button
                         onMouseDown={(e) => e.preventDefault()}
                         type="submit"
-                        disabled={!text.trim()}
-                        className="bg-blue-600 text-white rounded-full px-4 py-2 font-medium hover:bg-blue-700 disabled:opacity-50"
+                        disabled={!text.trim() || savingEdit}
+                        aria-label={editing ? 'Save edit' : 'Send message'}
+                        className="bg-blue-600 text-white rounded-full w-10 h-10 flex items-center justify-center shrink-0 hover:bg-blue-700 disabled:opacity-50"
                     >
-                        {editing ? (savingEdit ? 'Saving...' : 'Save') : 'Send'}
+                        {editing ? (
+                            savingEdit ? <Loader2 size={20} className="animate-spin" /> : <Check size={20} />
+                        ) : (
+                            <SendHorizontal size={20} />
+                        )}
                     </button>
                 </form>
             )}
