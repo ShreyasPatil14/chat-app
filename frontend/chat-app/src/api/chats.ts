@@ -13,9 +13,6 @@ export const getMembers = (chatId: number) =>
 export const removeMember = (chatId: number, userId: number) =>
   api.delete(`/api/chats/${chatId}/members/${userId}`)
 
-export const addMember = (chatId: number, userId: number) =>
-  api.post(`/api/chats/${chatId}/members`, { userId })
-
 export const addMembers = (chatId: number, userIds: number[]) =>
   api
     .post<{ added: number; skipped: number }>(`/api/chats/${chatId}/members/batch`, { userIds })
