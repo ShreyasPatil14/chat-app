@@ -414,6 +414,10 @@ export default function ChatWindow() {
         } else if (nearBottom.current) {
             bottomRef.current?.scrollIntoView()
         }
+
+        // the list shrank (messages deleted): no scroll event fires, so recheck the arrow here
+        const away = list.scrollHeight - list.scrollTop - list.clientHeight
+        if (away <= SCROLL_AWAY_PX) setShowDown(false)
     }, [messages, visiblePending.length])
 
     // the list got shorter or taller (keyboard, reply bar, bigger input): stay at the bottom if we were there
@@ -1034,7 +1038,7 @@ export default function ChatWindow() {
                     ))}
                     <div ref={bottomRef} />
                 </div>
-                <DownButton visible={hasNewer || showDown} count={missedCount} onClick={handleDownArrow} />
+                <DownButton visible={messages.length > 0 && (hasNewer || showDown)} count={missedCount} onClick={handleDownArrow} />
             </div>
 
             {replyTo && !readOnly && !blockedByMe && (
