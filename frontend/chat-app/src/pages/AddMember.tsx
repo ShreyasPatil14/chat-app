@@ -97,27 +97,23 @@ export default function AddMember() {
   return (
     <div className="h-dvh flex flex-col">
       <header className={`flex h-[65px] shrink-0 flex-col gradient-bg`}>
-        <header className="flex h-16 bg-white items-center gap-3 px-4 py-3">
+        <header className="flex h-[64px] items-center gap-3 bg-white px-4 py-3">
           <button onClick={() => navigate(-1)} className="text-xl text-gray-600 cursor-pointer">
             &larr;
           </button>
-          <h1 className="text-lg font-medium">Add member</h1>
+          <h1 className="flex-1 text-lg font-medium">Add member</h1>
+          <button
+            onClick={handleAdd}
+            disabled={selected.length === 0 || adding}
+            className={`text-blue-600 font-medium disabled:opacity-40 ${selected.length === 0 || adding ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+          >
+            {adding ? 'Adding...' : selected.length > 0 ? `Add (${selected.length})` : 'Add'}
+          </button>
         </header>
       </header>
 
-      <div className="p-3">
-        <input
-          type="text"
-          autoFocus
-          placeholder="Search by username"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
-      </div>
-
       {selected.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto px-3 pb-2">
+        <div className="flex flex-wrap gap-2 p-3 border-b border-[#ff00ff]">
           {selected.map((u) => (
             <button
               key={u.id}
@@ -129,6 +125,17 @@ export default function AddMember() {
           ))}
         </div>
       )}
+      <div className="p-3">
+        <input
+          type="text"
+          autoFocus
+          placeholder="Search by username"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+      </div>
+
       {selected.length >= MAX_ADD && (
         <p className="px-4 pb-2 text-xs text-gray-500">You can add up to {MAX_ADD} members at a time</p>
       )}
@@ -147,46 +154,31 @@ export default function AddMember() {
           results.map((u) => {
             const inGroup = memberIds.includes(u.id)
             const isSelected = selected.some((s) => s.id === u.id)
-            const full = !isSelected && selected.length >= MAX_ADD
+            const disabled = inGroup || u.blockedByMe || adding || (!isSelected && selected.length >= MAX_ADD)
             return (
-              <div key={u.id} className="flex items-center pr-4 hover:bg-gray-100">
-                <button
-                  onClick={() => toggle(u)}
-                  disabled={inGroup || u.blockedByMe || adding || full}
-                  className="flex-1 min-w-0 flex items-center gap-3 px-4 py-3 text-left cursor-pointer disabled:opacity-50 disabled:cursor-default"
-                >
+              <label
+                key={u.id}
+                className={`flex items-center gap-3 px-4 py-3 ${disabled ? '' : 'hover:bg-gray-100 cursor-pointer'}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={inGroup || isSelected}
+                  onChange={() => toggle(u)}
+                  disabled={disabled}
+                  className="w-4 h-4"
+                />
+                <div className={`flex flex-1 items-center gap-3 min-w-0 ${disabled ? 'opacity-50' : ''}`}>
                   <Avatar name={u.username} />
-                  <span className="flex-1 font-medium truncate">{u.username}</span>
+                  <span className="flex-1 font-medium truncate select-none">{u.username}</span>
                   {inGroup && <span className="text-sm text-gray-500">In group</span>}
-                  {!inGroup && !u.blockedByMe && (
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      readOnly
-                      tabIndex={-1}
-                      className="pointer-events-none h-5 w-5"
-                    />
-                  )}
-                </button>
+                </div>
                 {!inGroup && u.blockedByMe && (
                   <UnblockButton userId={u.id} onDone={() => markUnblocked(u.id)} />
                 )}
-              </div>
+              </label>
             )
           })}
       </div>
-
-      {selected.length > 0 && (
-        <div className="border-t bg-white p-3">
-          <button
-            onClick={handleAdd}
-            disabled={adding}
-            className="w-full cursor-pointer rounded-lg bg-blue-600 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-          >
-            {adding ? 'Adding...' : `Add (${selected.length})`}
-          </button>
-        </div>
-      )}
     </div>
   )
 }
