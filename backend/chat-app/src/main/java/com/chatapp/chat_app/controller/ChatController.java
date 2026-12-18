@@ -40,6 +40,13 @@ public class ChatController {
         return ResponseEntity.ok().build();
     }
 
+    @PostMapping("/{id}/members/batch")
+    public ResponseEntity<AddMembersResponse> addMembers(@AuthenticationPrincipal User user,
+                                                         @PathVariable Long id,
+                                                         @Valid @RequestBody AddMembersRequest request) {
+        return ResponseEntity.ok(chatService.addMembers(user, id, request.getUserIds()));
+    }
+
     @DeleteMapping("/{chatId}/members/{userId}")
     public ResponseEntity<Void> removeMember(@AuthenticationPrincipal User user, @PathVariable Long chatId, @PathVariable Long userId) {
         chatService.removeMember(user, chatId, userId);
