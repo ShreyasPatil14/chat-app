@@ -1073,12 +1073,16 @@ export default function ChatWindow() {
                         value={text}
                         onChange={(e) => handleTextChange(e.target.value)}
                         onKeyDown={(e) => {
-                            if (e.key === 'Enter' && !e.shiftKey) {
+                            // phones: Enter makes a new line and only the Send button sends
+                            // desktop: Enter sends, Shift+Enter makes a new line
+                            const touchDevice = window.matchMedia('(pointer: coarse)').matches
+                            if (e.key === 'Enter' && !e.shiftKey && !touchDevice) {
                                 e.preventDefault()
                                 e.currentTarget.form?.requestSubmit()
                             }
                         }}
                         rows={1}
+                        enterKeyHint="enter"
                         maxLength={2000}
                         placeholder="Type a message"
                         className="flex-1 resize-none field-sizing-content max-h-32 border border-gray-300 rounded-full px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
