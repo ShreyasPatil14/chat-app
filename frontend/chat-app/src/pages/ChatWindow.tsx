@@ -446,7 +446,7 @@ export default function ChatWindow() {
                 // our first message was saved, so the chat exists now: open it
                 if (msg.clientId && sendTimers.current[msg.clientId]) {
                     settlePending(msg.clientId)
-                    setLoading(true)
+                    setMessages([msg]) // swap the sending bubble for the saved message in the same render
                     navigate(`/chats/${msg.chatId}`, { replace: true, state: { draftUser } })
                     return
                 }
