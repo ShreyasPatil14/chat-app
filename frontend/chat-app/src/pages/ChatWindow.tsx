@@ -227,7 +227,8 @@ export default function ChatWindow() {
         let cancelled = false
         const open = async () => {
             try {
-                const anchor = await getUnreadAnchor(currentChatId).catch(() => null)
+                // coming from a draft: the only unread message is already on screen, so no "New messages" line
+                const anchor = location.state?.fromDraft ? null : await getUnreadAnchor(currentChatId).catch(() => null)
                 const first = anchor?.firstUnreadId
                 if (first) {
                     // unread messages: open a window that starts at the first unread
@@ -456,8 +457,8 @@ export default function ChatWindow() {
                     .then((list) => {
                         const found = list.find((c) => c.id === msg.chatId)
                         if (!active || found?.type !== 'DIRECT') return
-                        setLoading(true)
-                        navigate(`/chats/${found.id}`, { replace: true, state: { chat: found } })
+                        setMessages([msg]) // show it right away, no loading screen
+                        navigate(`/chats/${found.id}`, { replace: true, state: { chat: found, fromDraft: true } })
                     })
                     .catch(() => { })
                 return
