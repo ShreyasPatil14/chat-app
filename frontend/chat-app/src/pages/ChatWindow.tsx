@@ -790,7 +790,7 @@ export default function ChatWindow() {
     const selectedMessage = selected.length === 1 ? messages.find((m) => m.id === selected[0]) : undefined
     const canEdit = !readOnly && !blockedByMe && selectedMessage?.senderId === user?.userId
         && !!selectedMessage && isWithinEditWindow(selectedMessage.createdAt)
-    const name = chat?.name ?? draftUser?.username ?? 'Chat'
+    const name = chat?.name ?? draftUser?.username ?? ''
     const isGroup = chat?.type === 'GROUP'
 
     let status = ''
@@ -865,9 +865,17 @@ export default function ChatWindow() {
                             disabled={!isGroup || readOnly}
                             className={`flex items-center gap-3 min-w-0 text-left ${isGroup && !readOnly ? 'cursor-pointer' : 'cursor-default'}`}
                         >
-                            <Avatar name={name} />
+                            {name ? (
+                                <Avatar name={name} />
+                            ) : (
+                                <div className="h-12 w-12 shrink-0 rounded-full bg-gray-200" />
+                            )}
                             <div className="min-w-0">
-                                <p className="font-medium truncate">{name}</p>
+                                {name ? (
+                                    <p className="font-medium truncate">{name}</p>
+                                ) : (
+                                    <div className="h-4 w-24 rounded bg-gray-200" />
+                                )}
                                 {(typingText || status) && (
                                     <p className={'text-xs truncate text-gray-500'}>
                                         {typingText || status}
