@@ -8,6 +8,7 @@ import { useSocket } from '../hooks/useSocket'
 import { formatChatTime, getAvatarColor, getInitials } from '../utils/chat'
 import type { ChatDetails, ChatMember, ChatSummary, PresenceUpdate } from '../types/chat'
 import type { Message } from '../types/message'
+import BackButton from '../components/BackButton'
 
 export default function GroupInfo() {
   const { chatId } = useParams()
@@ -156,9 +157,7 @@ export default function GroupInfo() {
     <div className="h-dvh flex flex-col">
       <header className="flex h-[65px] shrink-0 flex-col gradient-bg">
         <header className="flex h-[64px] items-center bg-white gap-3 px-4 py-3">
-          <button onClick={() => navigate(-1)} className="text-xl text-gray-600">
-            &larr;
-          </button>
+          <BackButton onClick={() => navigate(-1)} />
           <h1 className="text-lg font-medium">Group info</h1>
         </header>
       </header>
