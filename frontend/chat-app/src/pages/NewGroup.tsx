@@ -8,6 +8,7 @@ import { createGroupChat } from '../api/chats'
 import { getErrorMessage } from '../api/auth'
 import type { ChatSummary } from '../types/chat'
 import type { UserResponse, UserSearchResult } from '../types/user'
+import BackButton from '../components/BackButton'
 
 export default function NewGroup() {
   const navigate = useNavigate()
@@ -95,9 +96,7 @@ export default function NewGroup() {
       <form onSubmit={handleCreate} className="h-dvh flex flex-col">
         <header className="flex h-[65px] shrink-0 flex-col gradient-bg">
           <header className="flex items-center gap-3 px-4 py-3 h-[64px] bg-white">
-            <button type="button" onClick={handleBack} className="text-xl text-gray-600 cursor-pointer">
-              &larr;
-            </button>
+            <BackButton onClick={handleBack} />
             <h1 className="flex-1 text-lg font-medium">Group name</h1>
             <button
               type="submit"
@@ -139,9 +138,7 @@ export default function NewGroup() {
     <div className="h-dvh flex flex-col">
       <header className="flex h-[65px] shrink-0 flex-col gradient-bg">
         <header className="flex items-center gap-3 px-4 py-3 h-[64px] bg-white">
-          <button onClick={handleBack} className="text-xl text-gray-600 cursor-pointer">
-            &larr;
-          </button>
+          <BackButton onClick={handleBack} />
           <h1 className="flex-1 text-lg font-medium">New group</h1>
           <button
             onClick={() => setStep('name')}
