@@ -8,6 +8,7 @@ import { getErrorMessage } from '../api/auth'
 import type { UserSearchResult } from '../types/user'
 import UnblockButton from '../components/UnblockButton'
 import BackButton from '../components/BackButton'
+import { X } from 'lucide-react'
 
 const MAX_ADD = 10 // members per add, also checked by the backend
 
@@ -117,9 +118,10 @@ export default function AddMember() {
             <button
               key={u.id}
               onClick={() => toggle(u)}
-              className="shrink-0 cursor-pointer rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-700"
+              className="shrink-0 inline-flex items-center gap-1 cursor-pointer rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-700"
             >
-              {u.username} &#10005;
+              {u.username}
+              <X size={14} />
             </button>
           ))}
         </div>
