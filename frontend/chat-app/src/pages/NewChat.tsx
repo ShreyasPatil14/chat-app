@@ -6,6 +6,7 @@ import { searchUsers } from '../api/users'
 import { getMyChats } from '../api/chats'
 import { getErrorMessage } from '../api/auth'
 import type { UserSearchResult } from '../types/user'
+import BackButton from '../components/BackButton'
 
 export default function NewChat() {
   const navigate = useNavigate()
@@ -60,9 +61,7 @@ export default function NewChat() {
     <div className="h-dvh flex flex-col">
       <header className="flex h-[65px] shrink-0 flex-col gradient-bg">
         <header className="flex items-center h-[64px] bg-white gap-3 px-4 py-3">
-          <button onClick={() => navigate('/')} className="text-xl text-gray-600">
-            &larr;
-          </button>
+          <BackButton onClick={() => navigate('/')} />
           <h1 className="text-lg font-medium">New chat</h1>
         </header>
       </header>
