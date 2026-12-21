@@ -18,6 +18,7 @@ import DownButton from '../components/DownButton'
 import { SendHorizontal, Check, Loader2, Reply, Copy, Pencil, Trash2, X, EllipsisVertical } from 'lucide-react';
 import BackButton from '../components/BackButton'
 import { useReceipts } from '../hooks/useReceipts'
+import { useConfirm } from '../hooks/useConfirm'
 
 const SCROLL_AWAY_PX = 200 // further than this from the bottom: show the arrow, stop auto-scroll
 
@@ -34,6 +35,7 @@ export default function ChatWindow() {
     const readOnly = chat?.active === false // removed from or left this group
     const navigate = useNavigate()
     const { user } = useAuth()
+    const confirm = useConfirm()
     const [messages, setMessages] = useState<Message[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
@@ -635,7 +637,7 @@ export default function ChatWindow() {
     const handleDelete = async () => {
         setMenuOpen(false)
         if (deleting) return
-        if (!window.confirm('Delete this chat? Messages will be removed for you only.')) return
+        if (!(await confirm({ message: 'Delete this chat? Messages will be removed for you only.', confirmText: 'Delete', danger: true }))) return
 
         setDeleting(true)
         try {
@@ -662,7 +664,7 @@ export default function ChatWindow() {
     const handleToggleBlock = async () => {
         setMenuOpen(false)
         if (!otherUserId) return
-        if (!blockedByMe && !window.confirm(`Block ${chat?.name}?`)) return
+        if (!blockedByMe && !(await confirm({ message: `Block ${chat?.name}?`, confirmText: 'Block', danger: true }))) return
 
         try {
             if (blockedByMe) await unblockUser(otherUserId)
@@ -748,7 +750,7 @@ export default function ChatWindow() {
             applyEdit(await editMessage(currentChatId, original.id, content))
             cancelEdit()
         } catch (err) {
-            window.alert(getErrorMessage(err))
+            setError(getErrorMessage(err))
         } finally {
             setSavingEdit(false)
         }
@@ -781,7 +783,7 @@ export default function ChatWindow() {
 
         const count = selected.length
         const question = count === 1 ? 'Delete this message for everyone?' : `Delete ${count} messages for everyone?`
-        if (!window.confirm(question)) return
+        if (!(await confirm({ message: question, confirmText: 'Delete', danger: true }))) return
 
         setDeletingMessages(true)
         try {
