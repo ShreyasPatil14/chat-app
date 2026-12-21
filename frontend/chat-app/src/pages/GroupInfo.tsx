@@ -9,6 +9,7 @@ import { formatChatTime, getAvatarColor, getInitials } from '../utils/chat'
 import type { ChatDetails, ChatMember, ChatSummary, PresenceUpdate } from '../types/chat'
 import type { Message } from '../types/message'
 import BackButton from '../components/BackButton'
+import { EllipsisVertical, Plus } from 'lucide-react'
 
 export default function GroupInfo() {
   const { chatId } = useParams()
@@ -225,8 +226,8 @@ export default function GroupInfo() {
             onClick={() => navigate(`/chats/${chatId}/add-member`)}
             className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-blue-50 cursor-pointer"
           >
-            <span className="w-12 h-12 rounded-full bg-blue-200 text-blue-600 text-2xl flex items-center justify-center">
-              +
+            <span className="w-12 h-12 rounded-full bg-blue-200 text-blue-600 flex items-center justify-center">
+              <Plus size={24} />
             </span>
             <span className="font-medium text-blue-600">Add member</span>
           </button>
@@ -250,9 +251,9 @@ export default function GroupInfo() {
                   onClick={() => setMenuFor(menuFor === m.id ? null : m.id)}
                   disabled={removingId === m.id}
                   aria-label={`Options for ${m.username}`}
-                  className="px-2 text-xl text-gray-600 cursor-pointer disabled:opacity-50"
+                  className="px-2 text-gray-600 cursor-pointer disabled:opacity-50"
                 >
-                  &#8942;
+                  <EllipsisVertical size={20} />
                 </button>
                 {menuFor === m.id && (
                   <>
