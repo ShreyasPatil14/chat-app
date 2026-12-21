@@ -16,6 +16,7 @@ import { useReplyOriginals } from '../hooks/useReplyOriginals'
 import { useSwipeReply } from '../hooks/useSwipeReply'
 import DownButton from '../components/DownButton'
 import { SendHorizontal, Check, Loader2, Reply, Copy, Pencil, Trash2, X } from 'lucide-react';
+import BackButton from '../components/BackButton'
 
 const SCROLL_AWAY_PX = 200 // further than this from the bottom: show the arrow, stop auto-scroll
 
@@ -859,9 +860,7 @@ export default function ChatWindow() {
                     </header>
                 ) : (
                     <header className="flex h-16 shrink-0 items-center gap-3 bg-white px-4">
-                        <button onClick={() => navigate('/')} className="text-xl text-gray-600">
-                            &larr;
-                        </button>
+                        <BackButton onClick={() => navigate('/')} />
                         <button
                             onClick={() => navigate(`/chats/${chatId}/info`, { state: { chat } })}
                             disabled={!isGroup || readOnly}
