@@ -1,5 +1,6 @@
 import { api } from "./axios";
 import type { Message, UnreadAnchor } from "../types/message";
+import type { Receipt } from "../types/chat";
 
 export const PAGE_SIZE = 30;
 export const getMessages = (
@@ -43,3 +44,6 @@ export const getNewerMessages = (chatId: number, after: number, limit = PAGE_SIZ
 
 export const getUnreadAnchor = (chatId: number) =>
   api.get<UnreadAnchor>(`/api/chats/${chatId}/unread-anchor`).then((res) => res.data)
+
+export const getReceipts = (chatId: number) =>
+  api.get<Receipt[]>(`/api/chats/${chatId}/receipts`).then((res) => res.data)
