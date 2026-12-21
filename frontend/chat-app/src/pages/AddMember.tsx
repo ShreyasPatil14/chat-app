@@ -7,6 +7,7 @@ import { addMembers, getMembers } from '../api/chats'
 import { getErrorMessage } from '../api/auth'
 import type { UserSearchResult } from '../types/user'
 import UnblockButton from '../components/UnblockButton'
+import BackButton from '../components/BackButton'
 
 const MAX_ADD = 10 // members per add, also checked by the backend
 
@@ -98,9 +99,7 @@ export default function AddMember() {
     <div className="h-dvh flex flex-col">
       <header className={`flex h-[65px] shrink-0 flex-col gradient-bg`}>
         <header className="flex h-[64px] items-center gap-3 bg-white px-4 py-3">
-          <button onClick={() => navigate(-1)} className="text-xl text-gray-600 cursor-pointer">
-            &larr;
-          </button>
+          <BackButton onClick={() => navigate(-1)} />
           <h1 className="flex-1 text-lg font-medium">Add member</h1>
           <button
             onClick={handleAdd}
