@@ -57,7 +57,8 @@ public class ChatSocketController {
 
         MessageResponse response = messageService.saveMessage(sender, request);
 
-        List<ChatMember> members = chatMemberRepository.findByChatIdAndActiveTrue(response.getChatId());;
+        List<ChatMember> members = chatMemberRepository.findByChatIdAndActiveTrue(response.getChatId());
+        ;
 
         Chat chat = chatRepository.findById(response.getChatId())
                 .orElseThrow(() -> new IllegalArgumentException("Chat not found"));
@@ -87,12 +88,23 @@ public class ChatSocketController {
 
     @MessageMapping("/chat.delivered")
     public void delivered(@Payload @Valid ReceiptRequest request, Principal principal) {
-        messageService.markDelivered(getUser(principal), request);
+        publishReceipt(messageService.markDelivered(getUser(principal), request));
     }
 
     @MessageMapping("/chat.read")
     public void read(@Payload @Valid ReceiptRequest request, Principal principal) {
-        messageService.markRead(getUser(principal), request);
+        publishReceipt(messageService.markRead(getUser(principal), request));
+    }
+
+    // the one place that tells the other members a receipt pointer moved
+    // (Go underground will filter here later)
+    private void publishReceipt(ReceiptEvent event) {
+        if (event == null) return;
+        for (ChatMember member : chatMemberRepository.findByChatIdAndActiveTrue(event.getChatId())) {
+            Long memberId = member.getUser().getId();
+            if (memberId.equals(event.getUserId())) continue;
+            messagingTemplate.convertAndSendToUser(memberId.toString(), "/queue/receipts", event);
+        }
     }
 
     @MessageMapping("/chat.typing")
