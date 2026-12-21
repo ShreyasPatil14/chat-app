@@ -15,7 +15,7 @@ import ReplyQuote from '../components/ReplyQuote'
 import { useReplyOriginals } from '../hooks/useReplyOriginals'
 import { useSwipeReply } from '../hooks/useSwipeReply'
 import DownButton from '../components/DownButton'
-import { SendHorizontal, Check, Loader2, Reply, Copy, Pencil, Trash2, X } from 'lucide-react';
+import { SendHorizontal, Check, Loader2, Reply, Copy, Pencil, Trash2, X, EllipsisVertical } from 'lucide-react';
 import BackButton from '../components/BackButton'
 
 const SCROLL_AWAY_PX = 200 // further than this from the bottom: show the arrow, stop auto-scroll
@@ -889,9 +889,9 @@ export default function ChatWindow() {
                                 <button
                                     onClick={() => setMenuOpen(!menuOpen)}
                                     aria-label="Menu"
-                                    className="px-2 text-xl text-gray-600 cursor-pointer"
+                                    className="px-2 text-gray-600 cursor-pointer"
                                 >
-                                    &#8942;
+                                    <EllipsisVertical size={22} />
                                 </button>
                                 {menuOpen && (
                                     <>
