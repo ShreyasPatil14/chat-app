@@ -15,7 +15,7 @@ import ReplyQuote from '../components/ReplyQuote'
 import { useReplyOriginals } from '../hooks/useReplyOriginals'
 import { useSwipeReply } from '../hooks/useSwipeReply'
 import DownButton from '../components/DownButton'
-import { SendHorizontal, Check, Loader2 } from 'lucide-react';
+import { SendHorizontal, Check, Loader2, Reply, Copy, Pencil, Trash2, X } from 'lucide-react';
 
 const SCROLL_AWAY_PX = 200 // further than this from the bottom: show the arrow, stop auto-scroll
 
@@ -823,34 +823,36 @@ export default function ChatWindow() {
                         <button
                             onClick={clearSelection}
                             aria-label="Cancel selection"
-                            className="text-xl text-gray-600 cursor-pointer"
+                            className="text-gray-600 cursor-pointer"
                         >
-                            &#10005;
+                            <X size={22} />
                         </button>
                         <p className="font-medium">{selected.length} selected</p>
-                        <div className="ml-auto flex items-center gap-4">
+                        <div className="ml-auto flex items-center gap-5">
                             {selected.length === 1 && !readOnly && !blockedByMe && (
-                                <button onClick={handleReply} className="font-medium text-blue-600 cursor-pointer">
-                                    Reply
+                                <button onClick={handleReply} aria-label="Reply" title="Reply" className="text-blue-600 cursor-pointer">
+                                    <Reply size={22} />
                                 </button>
                             )}
                             {canEdit && (
-                                <button onClick={handleEdit} className="font-medium text-blue-600 cursor-pointer">
-                                    Edit
+                                <button onClick={handleEdit} aria-label="Edit" title="Edit" className="text-blue-600 cursor-pointer">
+                                    <Pencil size={20} />
                                 </button>
                             )}
                             {selected.length === 1 && (
-                                <button onClick={handleCopy} className="font-medium text-blue-600 cursor-pointer">
-                                    {copied ? 'Copied' : 'Copy'}
+                                <button onClick={handleCopy} aria-label="Copy" title="Copy" className="text-blue-600 cursor-pointer">
+                                    {copied ? <Check size={20} /> : <Copy size={20} />}
                                 </button>
                             )}
                             {selectionMine && !readOnly && (
                                 <button
                                     onClick={handleDeleteSelected}
                                     disabled={deletingMessages}
-                                    className="font-medium text-red-600 cursor-pointer disabled:opacity-50"
+                                    aria-label="Delete"
+                                    title="Delete"
+                                    className="text-red-600 cursor-pointer disabled:opacity-50"
                                 >
-                                    {deletingMessages ? 'Deleting...' : 'Delete'}
+                                    {deletingMessages ? <Loader2 size={20} className="animate-spin" /> : <Trash2 size={20} />}
                                 </button>
                             )}
                         </div>
