@@ -81,6 +81,7 @@ export default function ChatWindow() {
     const [fadingId, setFadingId] = useState<number | null>(null)
     const [loadingNewer, setLoadingNewer] = useState(false)
     const [showDown, setShowDown] = useState(false) // scrolled away from the bottom
+    const [pastBottom, setPastBottom] = useState(false) // not exactly at the bottom (more than 24px away)
     const nearBottom = useRef(true)
     const jumpTarget = useRef<number | null>(null)
     const [unreadFromId, setUnreadFromId] = useState<number | null>(null) // "New messages" line goes above this message
@@ -102,6 +103,7 @@ export default function ChatWindow() {
         setMissedCount(0)
         setHighlightId(null)
         setShowDown(false)
+        setPastBottom(false)
         nearBottom.current = true
         setUnreadFromId(null)
         lastReadSent.current = 0
@@ -423,6 +425,7 @@ export default function ChatWindow() {
         // the list shrank (messages deleted): no scroll event fires, so recheck the arrow here
         const away = list.scrollHeight - list.scrollTop - list.clientHeight
         if (away <= SCROLL_AWAY_PX) setShowDown(false)
+        if (away <= 24) setPastBottom(false)
     }, [messages, visiblePending.length])
 
     // the list got shorter or taller (keyboard, reply bar, bigger input): stay at the bottom if we were there
@@ -940,6 +943,7 @@ export default function ChatWindow() {
                         const away = el.scrollHeight - el.scrollTop - el.clientHeight
                         nearBottom.current = away <= SCROLL_AWAY_PX
                         setShowDown(away > SCROLL_AWAY_PX)
+                        setPastBottom(away > 24)
                         if (el.scrollTop < 80) loadOlder()
                         if (away < 80) loadNewer()
                     }}
@@ -1059,7 +1063,7 @@ export default function ChatWindow() {
                         <div ref={bottomRef} />
                     </div>
                 </div>
-                <DownButton visible={messages.length > 0 && (hasNewer || showDown)} count={missedCount} onClick={handleDownArrow} />
+                <DownButton visible={messages.length > 0 && (hasNewer || showDown || (missedCount > 0 && pastBottom))} count={missedCount} onClick={handleDownArrow} />
             </div>
 
             {replyTo && !readOnly && !blockedByMe && (
