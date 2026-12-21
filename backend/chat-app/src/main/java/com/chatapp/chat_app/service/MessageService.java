@@ -1,8 +1,6 @@
 package com.chatapp.chat_app.service;
 
-import com.chatapp.chat_app.dto.MessageResponse;
-import com.chatapp.chat_app.dto.ReceiptRequest;
-import com.chatapp.chat_app.dto.SendMessageRequest;
+import com.chatapp.chat_app.dto.*;
 import com.chatapp.chat_app.model.*;
 import com.chatapp.chat_app.repository.ChatMemberRepository;
 import com.chatapp.chat_app.repository.ChatRepository;
@@ -12,15 +10,13 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.chatapp.chat_app.dto.MessageDeletedResponse;
 import com.chatapp.chat_app.model.MessageType;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import com.chatapp.chat_app.dto.UnreadAnchorResponse;
+
 import java.time.Duration;
 import java.time.Instant;
-import com.chatapp.chat_app.dto.EditMessageRequest;
 import java.util.HashSet;
 import java.util.ArrayList;
 import java.util.List;
@@ -225,39 +221,48 @@ public class MessageService {
                 .map(MessageResponse::from);
     }
 
-    // mark message delivered:
     @Transactional
-    public void markDelivered(User user, ReceiptRequest request) {
+    public ReceiptEvent markDelivered(User user, ReceiptRequest request) {
         Optional<ChatMember> member = chatMemberRepository.findByChatIdAndUserId(request.getChatId(), user.getId());
         if (member.isEmpty()) {
             throw new IllegalArgumentException("You are not a member of this chat");
         }
 
         ChatMember m = member.get();
-        if (!m.isActive()) return; // inactive members' receipts are ignored
-        if (m.getLastDeliveredMessageId() == null || m.getLastDeliveredMessageId() < request.getMessageId()) {
-            m.setLastDeliveredMessageId(request.getMessageId());
+        if (!m.isActive()) return null; // inactive members' receipts are ignored
+        if (m.getLastDeliveredMessageId() != null && m.getLastDeliveredMessageId() >= request.getMessageId()) {
+            return null; // nothing moved
         }
+        m.setLastDeliveredMessageId(request.getMessageId());
         chatMemberRepository.save(m);
+        return toReceiptEvent(m);
     }
 
-    // mark message read:
     @Transactional
-    public void markRead(User user, ReceiptRequest request) {
+    public ReceiptEvent markRead(User user, ReceiptRequest request) {
         Optional<ChatMember> member = chatMemberRepository.findByChatIdAndUserId(request.getChatId(), user.getId());
         if (member.isEmpty()) {
             throw new IllegalArgumentException("You are not a member of this chat");
         }
 
         ChatMember m = member.get();
+        if (!m.isActive()) return null; // inactive members' receipts are ignored
+        boolean changed = false;
         if (m.getLastReadMessageId() == null || m.getLastReadMessageId() < request.getMessageId()) {
             m.setLastReadMessageId(request.getMessageId());
+            changed = true;
         }
-
         if (m.getLastDeliveredMessageId() == null || m.getLastDeliveredMessageId() < request.getMessageId()) {
             m.setLastDeliveredMessageId(request.getMessageId());
+            changed = true;
         }
+        if (!changed) return null;
         chatMemberRepository.save(m);
+        return toReceiptEvent(m);
+    }
+
+    private ReceiptEvent toReceiptEvent(ChatMember m) {
+        return ReceiptEvent.of(m);
     }
 
     // delete own text messages for everyone:
