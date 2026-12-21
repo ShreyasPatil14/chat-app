@@ -141,6 +141,19 @@ public class ChatService {
                 .toList();
     }
 
+    // receipt pointers of the other members, for the "Seen" and "Delivered" labels
+    @Transactional(readOnly = true)
+    public List<ReceiptEvent> getReceipts(User currentUser, Long chatId) {
+        if (!chatMemberRepository.existsByChatIdAndUserIdAndActiveTrue(chatId, currentUser.getId())) {
+            throw new IllegalArgumentException("You are not a member of this chat");
+        }
+
+        return chatMemberRepository.findByChatIdAndActiveTrue(chatId).stream()
+                .filter(m -> !m.getUser().getId().equals(currentUser.getId()))
+                .map(ReceiptEvent::of)
+                .toList();
+    }
+
     // get all chats for a user with online/offline status for direct chats:
     @Transactional(readOnly = true)
     public List<ChatSummaryResponse> getMyChats(User currentUser) {
