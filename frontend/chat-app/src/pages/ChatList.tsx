@@ -8,6 +8,7 @@ import { useSocket } from '../hooks/useSocket'
 import type { Message } from '../types/message'
 import { useNavigate } from 'react-router-dom'
 import { formatTyping } from '../utils/chat'
+import { Plus, MessageSquarePlus, Users, ChevronDown } from 'lucide-react'
 
 export default function ChatList() {
   const [chats, setChats] = useState<ChatSummary[]>([])
@@ -143,9 +144,10 @@ export default function ChatList() {
           <div className="relative">
             <button
               onClick={() => setUserMenuOpen(!userMenuOpen)}
-              className="max-w-40 truncate text-lg font-medium text-gray-700 cursor-pointer"
+              className="flex max-w-40 items-center gap-1 text-lg font-medium text-gray-700 cursor-pointer"
             >
-              {user?.username} &#9662;
+              <span className="truncate">{user?.username}</span>
+              <ChevronDown size={18} className="shrink-0" />
             </button>
             {userMenuOpen && (
               <>
@@ -187,14 +189,16 @@ export default function ChatList() {
           <div className="bg-white rounded-lg ca_shadow-dark overflow-hidden">
             <button
               onClick={() => navigate('/new-chat')}
-              className="block w-full text-left px-4 py-3 hover:bg-[rgb(250_245_250)]"
+              className="flex w-full items-center gap-3 whitespace-nowrap text-left px-4 py-3 hover:bg-[rgb(250_245_250)] cursor-pointer"
             >
+              <MessageSquarePlus size={20} className="text-blue-600" />
               New chat
             </button>
             <button
               onClick={() => navigate('/new-group')}
-              className="block w-full text-left px-4 py-3 hover:bg-[rgb(245_245_250)]"
+              className="flex w-full items-center gap-3 whitespace-nowrap text-left px-4 py-3 hover:bg-[rgb(245_245_250)] cursor-pointer"
             >
+              <Users size={20} className="text-blue-600" />
               New group
             </button>
           </div>
@@ -202,9 +206,9 @@ export default function ChatList() {
         <button
           onClick={() => setMenuOpen(!menuOpen)}
           aria-label="New chat or group"
-          className="w-14 h-14 rounded-full bg-blue-600 text-white text-3xl shadow-lg hover:bg-blue-700"
+          className="w-14 h-14 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-lg hover:bg-blue-700 cursor-pointer"
         >
-          +
+          <Plus size={28} className={`transition-transform duration-200 ${menuOpen ? 'rotate-45' : ''}`} />
         </button>
       </div>
     </div>
