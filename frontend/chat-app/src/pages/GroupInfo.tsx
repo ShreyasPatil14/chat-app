@@ -10,12 +10,14 @@ import type { ChatDetails, ChatMember, ChatSummary, PresenceUpdate } from '../ty
 import type { Message } from '../types/message'
 import BackButton from '../components/BackButton'
 import { EllipsisVertical, Plus } from 'lucide-react'
+import { useConfirm } from '../hooks/useConfirm'
 
 export default function GroupInfo() {
   const { chatId } = useParams()
   const chat = useLocation().state?.chat as ChatSummary | undefined
   const navigate = useNavigate()
   const { user } = useAuth()
+  const confirm = useConfirm()
   const { client, connected } = useSocket()
   const [members, setMembers] = useState<ChatMember[]>([])
   const [loading, setLoading] = useState(true)
@@ -78,7 +80,7 @@ export default function GroupInfo() {
 
   const handleLeave = async () => {
     if (!user || leaving) return
-    if (!window.confirm('Leave this group?')) return
+    if (!(await confirm({ message: 'Leave this group?', confirmText: 'Leave', danger: true }))) return
 
     setLeaving(true)
     setError('')
@@ -97,7 +99,7 @@ export default function GroupInfo() {
 
   const changeRole = async (userId: number, role: 'ADMIN' | 'MEMBER', question: string) => {
     setMenuFor(null)
-    if (!window.confirm(question)) return
+    if (!(await confirm(question))) return
 
     setError('')
     try {
@@ -111,7 +113,7 @@ export default function GroupInfo() {
   const handleRemove = async (m: ChatMember) => {
     setMenuFor(null)
     if (removingId !== null) return
-    if (!window.confirm(`Remove ${m.username} from the group?`)) return
+    if (!(await confirm({ message: `Remove ${m.username} from the group?`, confirmText: 'Remove', danger: true }))) return
 
     setRemovingId(m.id)
     setError('')
