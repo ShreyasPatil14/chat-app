@@ -8,7 +8,7 @@ import { useSocket } from '../hooks/useSocket'
 import { blockUser, deleteChat, getMembers, getMyChats, setChatMuted, unblockUser } from '../api/chats'
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { getMessages, PAGE_SIZE, deleteMessages, editMessage, getNewerMessages, getUnreadAnchor } from '../api/messages'
-import { formatChatTime, formatDayLabel, formatMessageTime, getDayKey, formatSystemMessage, isWithinEditWindow } from '../utils/chat'
+import { formatChatTime, formatDayLabel, formatMessageTime, getDayKey, formatSystemMessage, isWithinEditWindow, receiptLabels } from '../utils/chat'
 import type { UserSearchResult } from '../types/user'
 import ComposerStrip from '../components/ComposerStrip'
 import ReplyQuote from '../components/ReplyQuote'
@@ -17,6 +17,7 @@ import { useSwipeReply } from '../hooks/useSwipeReply'
 import DownButton from '../components/DownButton'
 import { SendHorizontal, Check, Loader2, Reply, Copy, Pencil, Trash2, X, EllipsisVertical } from 'lucide-react';
 import BackButton from '../components/BackButton'
+import { useReceipts } from '../hooks/useReceipts'
 
 const SCROLL_AWAY_PX = 200 // further than this from the bottom: show the arrow, stop auto-scroll
 
@@ -118,6 +119,7 @@ export default function ChatWindow() {
     }, [])
 
     const { getOriginal, markDeleted, markEdited } = useReplyOriginals(messages)
+    const receipts = useReceipts(currentChatId, !isDraft && !readOnly, groupVersion)
     const removeMessages = useCallback((ids: number[]) => {
         markDeleted(ids)
         const gone = new Set(ids)
@@ -794,6 +796,7 @@ export default function ChatWindow() {
         && !!selectedMessage && isWithinEditWindow(selectedMessage.createdAt)
     const name = chat?.name ?? draftUser?.username ?? ''
     const isGroup = chat?.type === 'GROUP'
+    const receiptLabel = receiptLabels(messages, receipts, user?.userId, isGroup)
 
     let status = ''
     if (chat?.type === 'DIRECT') {
@@ -1016,6 +1019,9 @@ export default function ChatWindow() {
                                                 </div>
                                             </div>
                                         </div>
+                                    )}
+                                    {mine && receiptLabel[m.id] && (
+                                        <p className="-mt-1 text-right text-[11px] text-gray-500">{receiptLabel[m.id]}</p>
                                     )}
                                 </Fragment>
                             )
