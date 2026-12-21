@@ -9,6 +9,7 @@ import { getErrorMessage } from '../api/auth'
 import type { ChatSummary } from '../types/chat'
 import type { UserResponse, UserSearchResult } from '../types/user'
 import BackButton from '../components/BackButton'
+import { X } from 'lucide-react'
 
 export default function NewGroup() {
   const navigate = useNavigate()
@@ -101,7 +102,7 @@ export default function NewGroup() {
             <button
               type="submit"
               disabled={!groupName.trim() || creating}
-              className={`text-blue-600 font-medium disabled:opacity-40 ${creating  || !groupName.trim()? 'cursor-not-allowed' : 'cursor-pointer'}`}
+              className={`text-blue-600 font-medium disabled:opacity-40 ${creating || !groupName.trim() ? 'cursor-not-allowed' : 'cursor-pointer'}`}
             >
               {creating ? 'Creating...' : 'Create'}
             </button>
@@ -156,9 +157,10 @@ export default function NewGroup() {
             <button
               key={u.id}
               onClick={() => toggle(u)}
-              className="shrink-0 cursor-pointer rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-700"
+              className="shrink-0 inline-flex items-center gap-1 cursor-pointer rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-700"
             >
-              {u.username} &#10005;
+              {u.username}
+              <X size={14} />
             </button>
           ))}
         </div>
