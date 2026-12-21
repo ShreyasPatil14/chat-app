@@ -1,3 +1,6 @@
+import type { Message } from "../types/message";
+import type { Receipt } from "../types/chat";
+
 const COLORS = [
   "bg-red-500",
   "bg-orange-500",
@@ -160,3 +163,35 @@ const EDIT_WINDOW_MS = 2 * 60 * 1000;
 
 export const isWithinEditWindow = (createdAt: string) =>
   Date.now() - new Date(createdAt).getTime() < EDIT_WINDOW_MS;
+
+// which of my messages gets a "Seen" or "Delivered" label (message id -> text)
+export function receiptLabels(
+  messages: Message[],
+  receipts: Receipt[],
+  myId: number | undefined,
+  isGroup: boolean,
+): Record<number, string> {
+  const labels: Record<number, string> = {};
+  const mine = messages.filter((m) => m.type === "TEXT" && m.senderId === myId);
+  if (mine.length === 0 || receipts.length === 0) return labels;
+
+  if (isGroup) {
+    const last = mine[mine.length - 1];
+    const seen = receipts.filter(
+      (r) => (r.lastReadMessageId ?? 0) >= last.id,
+    ).length;
+    if (seen > 0) labels[last.id] = `Seen by ${seen}`;
+    return labels;
+  }
+
+  const r = receipts[0];
+  const lastUpTo = (limit: number | null) =>
+    [...mine].reverse().find((m) => m.id <= (limit ?? 0));
+
+  const seen = lastUpTo(r.lastReadMessageId);
+  if (seen) labels[seen.id] = "Seen";
+  const delivered = lastUpTo(r.lastDeliveredMessageId);
+  if (delivered && (!seen || delivered.id > seen.id))
+    labels[delivered.id] = "Delivered";
+  return labels;
+}
