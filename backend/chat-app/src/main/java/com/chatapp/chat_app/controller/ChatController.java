@@ -29,6 +29,12 @@ public class ChatController {
         return ResponseEntity.ok(chatService.getMembers(user, chatId));
     }
 
+    @GetMapping("/{chatId}/receipts")
+    public ResponseEntity<List<ReceiptEvent>> getReceipts(@AuthenticationPrincipal User user,
+                                                          @PathVariable Long chatId) {
+        return ResponseEntity.ok(chatService.getReceipts(user, chatId));
+    }
+
     @GetMapping
     public ResponseEntity<List<ChatSummaryResponse>> getMyChats(@AuthenticationPrincipal User user) {
         return ResponseEntity.ok(chatService.getMyChats(user));
