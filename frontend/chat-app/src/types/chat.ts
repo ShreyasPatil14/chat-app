@@ -44,3 +44,10 @@ export interface ChatDetails {
   name: string;
   description: string | null;
 }
+
+export interface Receipt {
+  chatId: number;
+  userId: number;
+  lastDeliveredMessageId: number | null;
+  lastReadMessageId: number | null;
+}
