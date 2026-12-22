@@ -16,6 +16,23 @@ export default function ChatList() {
   const [error, setError] = useState('')
   const { client, connected } = useSocket()
   const chatsRef = useRef<ChatSummary[]>([])
+  const inFlight = useRef<Promise<ChatSummary[]> | null>(null)
+  const lastLoaded = useRef(0)
+
+  // one list request at a time: callers that arrive while it runs share its result
+  const refreshChats = useCallback(() => {
+    if (!inFlight.current) {
+      inFlight.current = getMyChats()
+        .then((data) => {
+          lastLoaded.current = Date.now()
+          return data
+        })
+        .finally(() => {
+          inFlight.current = null
+        })
+    }
+    return inFlight.current
+  }, [])
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -40,16 +57,17 @@ export default function ChatList() {
   }, [chats])
 
   useEffect(() => {
-    getMyChats()
+    refreshChats()
       .then((data) => setChats(data))
       .catch((err) => setError(getErrorMessage(err)))
       .finally(() => setLoading(false))
-  }, [])
+  }, [refreshChats])
 
   useEffect(() => {
     if (!connected) return
-    getMyChats().then(setChats).catch(() => { })
-  }, [connected])
+    if (Date.now() - lastLoaded.current < 2000) return // just loaded, nothing to catch up on
+    refreshChats().then(setChats).catch(() => { })
+  }, [connected, refreshChats])
 
   useEffect(() => {
     if (!client || !connected) return
