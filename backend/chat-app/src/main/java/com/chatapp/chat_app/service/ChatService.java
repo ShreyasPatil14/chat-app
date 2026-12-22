@@ -161,6 +161,7 @@ public class ChatService {
         List<ChatSummaryResponse> result = new ArrayList<>();
 
         Set<Long> hidden = blockRepository.findHiddenUserIds(currentUser.getId());
+        Set<Long> blockedByMeIds = blockRepository.findBlockedIdsByBlocker(currentUser.getId());
 
         // the other person of every direct chat, loaded once for all chats
         Set<Long> directChatIds = memberships.stream()
@@ -174,6 +175,17 @@ public class ChatService {
                     otherByChat.put(cm.getChat().getId(), cm.getUser());
                 }
             }
+        }
+        // the last visible message of every chat, loaded once for all chats
+        Map<Long, Message> lastByChat = new HashMap<>();
+        for (Message m : messageRepository.findLastVisibleMessages(currentUser.getId())) {
+            lastByChat.put(m.getChat().getId(), m);
+        }
+
+        // unread count of every chat, loaded once for all chats (chats with no unread are not in the map)
+        Map<Long, Long> unreadByChat = new HashMap<>();
+        for (Object[] row : messageRepository.countUnreadByChat(currentUser.getId(), MessageType.TEXT)) {
+            unreadByChat.put((Long) row[0], (Long) row[1]);
         }
 
         for (ChatMember membership : memberships) {
@@ -203,23 +215,17 @@ public class ChatService {
                         online = presenceService.isOnline(other.getId());
                         lastSeen = other.getLastSeen();
                     }
-                    blockedByMe = blockRepository.existsByBlockerIdAndBlockedId(currentUser.getId(), other.getId());
+                    blockedByMe = blockedByMeIds.contains(other.getId());
                 }
             }
 
-            Long cleared = membership.getClearedUpToMessageId();
-
-            Optional<Message> last = messageRepository
-                    .findFirstByChatIdAndIdGreaterThanAndIdLessThanOrderByIdDesc(
-                            chat.getId(), membership.visibleAfterId(), membership.visibleBeforeId());
+            Optional<Message> last = Optional.ofNullable(lastByChat.get(chat.getId()));
             String lastMessage = last.map(Message::getContent).orElse(null);
             Instant lastMessageAt = last.map(Message::getCreatedAt).orElse(null);
             String lastMessageSender = last.map(m -> m.getSender().getUsername()).orElse(null);
             MessageType lastMessageType = last.map(Message::getType).orElse(null);
 
-            long lastRead = membership.getLastReadMessageId() != null ? membership.getLastReadMessageId() : 0L;
-            long unreadCount = !membership.isActive() ? 0 : messageRepository.countByChatIdAndIdGreaterThanAndSenderIdNotAndType(
-                    chat.getId(), Math.max(lastRead, cleared), currentUser.getId(), MessageType.TEXT);
+            long unreadCount = unreadByChat.getOrDefault(chat.getId(), 0L);
 
             result.add(new ChatSummaryResponse(
                     chat.getId(), chat.getType(), name, otherUserId, online, lastSeen, lastMessage, lastMessageSender, lastMessageAt, unreadCount, membership.isMuted(), blockedByMe, lastMessageType, membership.isActive()));
