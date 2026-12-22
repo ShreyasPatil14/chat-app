@@ -157,10 +157,24 @@ public class ChatService {
     // get all chats for a user with online/offline status for direct chats:
     @Transactional(readOnly = true)
     public List<ChatSummaryResponse> getMyChats(User currentUser) {
-        List<ChatMember> memberships = chatMemberRepository.findByUserId(currentUser.getId());
+        List<ChatMember> memberships = chatMemberRepository.findByUserIdWithChat(currentUser.getId());
         List<ChatSummaryResponse> result = new ArrayList<>();
 
         Set<Long> hidden = blockRepository.findHiddenUserIds(currentUser.getId());
+
+        // the other person of every direct chat, loaded once for all chats
+        Set<Long> directChatIds = memberships.stream()
+                .filter(m -> !m.isDeleted() && m.getChat().getType() == ChatType.DIRECT)
+                .map(m -> m.getChat().getId())
+                .collect(java.util.stream.Collectors.toSet());
+        Map<Long, User> otherByChat = new HashMap<>();
+        if (!directChatIds.isEmpty()) {
+            for (ChatMember cm : chatMemberRepository.findByChatIdInWithUser(directChatIds)) {
+                if (!cm.getUser().getId().equals(currentUser.getId())) {
+                    otherByChat.put(cm.getChat().getId(), cm.getUser());
+                }
+            }
+        }
 
         for (ChatMember membership : memberships) {
             if (membership.isDeleted()) {
@@ -178,11 +192,7 @@ public class ChatService {
             if (chat.getType() == ChatType.GROUP) {
                 name = chat.getName();
             } else {
-                User other = chatMemberRepository.findByChatId(chat.getId()).stream()
-                        .map(ChatMember::getUser)
-                        .filter(u -> !u.getId().equals(currentUser.getId()))
-                        .findFirst()
-                        .orElse(null);
+                User other = otherByChat.get(chat.getId());
 
                 if (other == null) {
                     name = "Unknown";
