@@ -17,10 +17,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HashSet;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -168,12 +165,14 @@ public class MessageService {
     // get new messages (undelivered) for a user:
     @Transactional(readOnly = true)
     public List<MessageResponse> syncMessages(User user) {
-        List<ChatMember> memberships = chatMemberRepository.findByUserId(user.getId());
+        List<ChatMember> memberships = chatMemberRepository.findByUserIdWithChat(user.getId());
+        Set<Long> chatsWithMissed = new HashSet<>(messageRepository.findChatIdsWithMissed(user.getId()));
 
         List<MessageResponse> result = new ArrayList<>();
 
         for (ChatMember membership : memberships) {
             Long chatId = membership.getChat().getId();
+            if (!chatsWithMissed.contains(chatId)) continue; // nothing new in this chat
             long delivered = membership.getLastDeliveredMessageId() != null
                     ? membership.getLastDeliveredMessageId()
                     : 0L;
